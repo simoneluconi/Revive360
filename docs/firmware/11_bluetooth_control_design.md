@@ -127,6 +127,10 @@ TIME     d9c70006-...   Write
 EVENT    d9c70007-...   Notify
 ```
 Advertise the Service UUID + local name `G360R-<last6 BT-MAC>` so the app filters/shows it.
+(As built: the UUID only. On both cameras the Tizen BlueZ adds its own Flags to the advertising
+data, and a scan response set through `SetScanRespData` went on air without its AD header, which
+made Android drop the whole record: issue #6, fixed 2026-12-16 by sending no scan response; see
+protocol.md §9.)
 
 ### Access control (BlueZ enforces via characteristic flags)
 - **CMD, TIME, WIFI**: require an **encrypted, bonded** link (flags: encrypt-authenticated

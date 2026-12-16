@@ -497,9 +497,12 @@ The HTTP API above runs over the camera's Wi-Fi, which a camera may keep off to 
 (`wifi=ble` in `g360r.conf`, the default). Bluetooth LE only negotiates that Wi-Fi: it carries no
 camera control.
 
-The camera advertises, connectable, the service `d9c70001-5a3b-4e21-9f6d-7c8e0a1b2c3d` (its UUID
-in the advertising data, the name `G360R-<last 6 hex digits of the Bluetooth address>` in the
-scan response). Its characteristics:
+The camera advertises, connectable, the service `d9c70001-5a3b-4e21-9f6d-7c8e0a1b2c3d`: its UUID
+in the advertising data, after the Flags the camera's Bluetooth stack puts there itself
+(`02 01 02 | 11 07 <UUID>`). There is no name in the advertisement: INFO tells it. A phone finds the
+camera by the service UUID; an app should also look for the UUID's bytes in the raw record, since
+cameras with an older add-on send a scan response that some phones reject along with the whole
+record. Its characteristics:
 
 | UUID | Access | Value |
 |---|---|---|

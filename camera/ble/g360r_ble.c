@@ -478,23 +478,21 @@ static void adapter_call(const char *method, GVariant *params)
 
 static void start_advertising(void)
 {
-    /* Flags, then our 128-bit service UUID (little endian); the name in the scan response */
-    static const guint8 adv[] = { 0x02, 0x01, 0x06, 0x11, 0x07, 0x3d, 0x2c, 0x1b, 0x0a, 0x8e, 0x7c, 0x6d,
+    /*
+     * Only our 128-bit service UUID (little endian). Both cameras' BlueZ put their
+     * own Flags in front (02 01 02), and handle the scan response themselves: the
+     * one we set (the G360R name, with its length and type) went on air without its
+     * 2-byte header, followed by the stack's own name, a record that Android
+     * either rejects whole, service UUID included (issue #6), or drops. So no
+     * Flags and no scan response of ours: the phone finds the service UUID.
+     */
+    static const guint8 adv[] = { 0x11, 0x07, 0x3d, 0x2c, 0x1b, 0x0a, 0x8e, 0x7c, 0x6d,
                                   0x9f, 0x21, 0x4e, 0x3b, 0x5a, 0x01, 0x00, 0xc7, 0xd9 };
-    guint8 scan[31];
-    size_t n = strlen(g_name);
 
-    if (n > 29)
-        n = 29;
-    scan[0] = (guint8)(n + 1);
-    scan[1] = 0x09;
-    memcpy(scan + 2, g_name, n);
     /* The controller refuses new parameters while the slot advertises (an earlier run's) */
     adapter_call("SetAdvertising", g_variant_new("(bi)", 0, ADV_SLOT));
     adapter_call("SetAdvertisingData",
                  g_variant_new("(@ayi)", g_variant_new_fixed_array(G_VARIANT_TYPE("y"), adv, sizeof adv, 1), ADV_SLOT));
-    adapter_call("SetScanRespData",
-                 g_variant_new("(@ayi)", g_variant_new_fixed_array(G_VARIANT_TYPE("y"), scan, n + 2, 1), ADV_SLOT));
     /* 100-200 ms, connectable undirected */
     adapter_call("SetAdvertisingParameters", g_variant_new("(uuuui)", 160u, 320u, 0u, 0u, ADV_SLOT));
     adapter_call("SetAdvertising", g_variant_new("(bi)", 1, ADV_SLOT));
