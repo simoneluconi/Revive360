@@ -45,6 +45,7 @@ import com.simoneluconi.revive360.ui.theme.LocalAppColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 /**
  * First-time setup. Over Bluetooth: the app finds the camera, which (in its first minutes after
@@ -83,7 +84,7 @@ fun PairScreen(replaceId: String? = null) {
         busy = resources.getString(R.string.pair_connecting)
         scope.launch {
             try {
-                val wifi = BleSession.open(context, camera.address).use { ble ->
+                val wifi = BleSession.open(context, camera.address, BleSession.FIRST_CONNECT_TIMEOUT_MS).use { ble ->
                     val info = ble.info()
                     val details = ble.wifi()
                     if (!info.pairing || details == null) {
@@ -94,20 +95,44 @@ fun PairScreen(replaceId: String? = null) {
                     busy = resources.getString(R.string.pair_wifi_on)
                     var state = info.wifi
                     if (state != "on") {
-                        ble.setWifi(true)
-                        repeat(WIFI_WAIT_S) {
-                            if (state == "on" || state == "failed") return@repeat
-                            delay(1_000)
-                            state = ble.info().wifi
+                        // Once the write is out, the camera acts on it even when its response or
+                        // the link is lost (issue #3, SM-R210): the Wi-Fi details are read
+                        // already, and the system's chooser finds the network once it is up. A
+                        // write never sent still fails.
+                        try {
+                            ble.setWifi(true)
+                            repeat(WIFI_WAIT_S) {
+                                // return@repeat only skips the rest of the turn: the turns left do nothing
+                                if (state == "on" || state == "failed" || state == "unconfirmed") return@repeat
+                                delay(1_000)
+                                state = try {
+                                    ble.info().wifi
+                                } catch (e: IOException) {
+                                    EventLog.log("Pairing: ${e.message} while the Wi-Fi starts; going on")
+                                    "unconfirmed"
+                                }
+                            }
+                        } catch (e: BleSession.WriteUnconfirmed) {
+                            EventLog.log("Pairing: ${e.message}; going on, the camera starts its Wi-Fi anyway")
+                            state = "unconfirmed"
                         }
                     }
                     EventLog.log("Pairing: ${details.ssid} over Bluetooth, its Wi-Fi $state")
                     details
                 }
                 busy = resources.getString(R.string.pair_pick_network, wifi.ssid)
-                nav.findCamera { picked ->
+                nav.findCamera { choice ->
                     busy = null
-                    // Without the chooser's pick the app joins by name, the system then asks each time
+                    val picked = when (choice) {
+                        is CompanionWifi.Choice.Picked -> choice.found
+                        // No chooser on this phone: the app joins by name, the system then asks each time
+                        CompanionWifi.Choice.Unavailable -> null
+                        // Said no: nothing is saved (it used to add the camera anyway, by name)
+                        CompanionWifi.Choice.Declined -> {
+                            problem = resources.getString(R.string.pair_not_found)
+                            return@findCamera
+                        }
+                    }
                     nav.app.controller.pair(wifi.passphrase, picked, replaceId, ssid = wifi.ssid, bluetooth = camera.address)
                     nav.message(resources.getString(R.string.pair_done), MessageKind.GOOD)
                     nav.home()
@@ -247,10 +272,10 @@ private fun ManualPairing(replaceId: String?) {
                 enabled = valid && !searching,
             ) {
                 searching = true
-                nav.findCamera { found ->
+                nav.findCamera { choice ->
                     searching = false
-                    if (found != null) {
-                        paired(found)
+                    if (choice is CompanionWifi.Choice.Picked) {
+                        paired(choice.found)
                     } else {
                         offerFallback = true
                         nav.message(resources.getString(R.string.pair_not_found), MessageKind.BAD)

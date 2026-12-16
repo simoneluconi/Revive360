@@ -23,6 +23,16 @@ object CompanionWifi {
     /** What the user picked in the system's chooser. */
     data class Found(val ssid: String?, val bssid: String?)
 
+    /** How the chooser ended. */
+    sealed interface Choice {
+        /** A network picked; its fields are null when the system did not tell which. */
+        data class Picked(val found: Found) : Choice
+        /** The user said no: the pairing stops there. */
+        data object Declined : Choice
+        /** No chooser on this phone, or it failed to start. */
+        data object Unavailable : Choice
+    }
+
     fun associate(context: Context, onConfirm: (IntentSender) -> Unit, onFailure: (String) -> Unit) {
         val cdm = cdm(context)
         val filter = WifiDeviceFilter.Builder()

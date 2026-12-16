@@ -24,12 +24,15 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Waiting for the companion chooser's answer (lost if the activity is recreated meanwhile). */
-    private var onFound: ((CompanionWifi.Found?) -> Unit)? = null
+    private var onFound: ((CompanionWifi.Choice) -> Unit)? = null
 
     private val association = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         val found = if (result.resultCode == RESULT_OK) CompanionWifi.found(result.data) else null
         EventLog.log("Pairing: chooser ${if (result.resultCode == RESULT_OK) "accepted (${found?.ssid} ${found?.bssid})" else "declined"}")
-        onFound?.invoke(if (result.resultCode == RESULT_OK) found ?: CompanionWifi.Found(null, null) else null)
+        onFound?.invoke(
+            if (result.resultCode == RESULT_OK) CompanionWifi.Choice.Picked(found ?: CompanionWifi.Found(null, null))
+            else CompanionWifi.Choice.Declined
+        )
         onFound = null
     }
 
@@ -45,18 +48,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * The system's chooser for the camera's Wi-Fi. [onResult] gets what was picked, an empty [CompanionWifi.Found]
-     * when the system accepted without telling which network, or null when declined or unavailable.
-     */
-    private fun findCamera(onResult: (CompanionWifi.Found?) -> Unit) {
+    /** The system's chooser for the camera's Wi-Fi: [onResult] gets how it ended. */
+    private fun findCamera(onResult: (CompanionWifi.Choice) -> Unit) {
         onFound = onResult
+        var shown = false
         CompanionWifi.associate(
             context = this,
-            onConfirm = { sender -> association.launch(IntentSenderRequest.Builder(sender).build()) },
+            onConfirm = { sender ->
+                shown = true
+                association.launch(IntentSenderRequest.Builder(sender).build())
+            },
             onFailure = { error ->
+                // Once the chooser is on screen, saying no ends here too ("user_rejected"), before
+                // the activity result: that is a decline, not a phone without a chooser
                 EventLog.log("Pairing: chooser failed ($error)")
-                onFound?.invoke(null)
+                onFound?.invoke(if (shown) CompanionWifi.Choice.Declined else CompanionWifi.Choice.Unavailable)
                 onFound = null
             },
         )

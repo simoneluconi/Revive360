@@ -4,7 +4,6 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanCallback
-import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
@@ -13,6 +12,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
 import com.simoneluconi.revive360.EventLog
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.UUID
 
 /**
@@ -54,24 +55,65 @@ object CameraBle {
         val seen = HashSet<String>()
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
+                if (!isCamera(result)) return
                 val address = result.device.address
                 if (seen.add(address)) {
-                    val name = result.scanRecord?.deviceName
+                    val record = result.scanRecord
+                    val name = record?.deviceName ?: rawName(record?.bytes)
                     EventLog.log("Bluetooth: camera $name ($address) at ${result.rssi} dBm")
+                    if (record?.serviceUuids == null || record.deviceName == null) {
+                        val raw = record?.bytes?.dropLastWhile { it.toInt() == 0 }
+                            ?.joinToString("") { "%02x".format(it) }
+                        EventLog.log("Bluetooth: Android could not parse all of its record: $raw")
+                    }
                     onSeen(Seen(address, name, result.rssi))
                 }
             }
 
             override fun onScanFailed(errorCode: Int) = onDone("scan failed ($errorCode)")
         }
-        val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE)).build()
+        // No ScanFilter on the service: the SM-C200's stack sends a scan response that Android
+        // cannot parse (our name without its AD header), and then it drops the whole record, the
+        // service UUID in the advertising data too, so a filter never matches (issue #6)
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         EventLog.log("Bluetooth: looking for cameras")
-        scanner.startScan(listOf(filter), settings, callback)
+        scanner.startScan(null, settings, callback)
         Handler(Looper.getMainLooper()).postDelayed({
             runCatching { scanner.stopScan(callback) }
             EventLog.log("Bluetooth: scan over, ${seen.size} camera(s)")
             onDone(null)
         }, durationMs)
+    }
+
+    /** The service UUID as it appears on air: 16 bytes, little endian. */
+    private val SERVICE_LE: ByteArray = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN)
+        .putLong(SERVICE.leastSignificantBits).putLong(SERVICE.mostSignificantBits).array()
+
+    private val NAME_PREFIX = "G360R-".toByteArray(Charsets.US_ASCII)
+    private const val NAME_LENGTH = 12 // G360R- and 6 hex digits
+
+    /** A camera: our service in the parsed record, our name, or the service's bytes in a record Android rejected. */
+    internal fun isCamera(result: ScanResult): Boolean {
+        val record = result.scanRecord ?: return false
+        if (record.serviceUuids?.contains(ParcelUuid(SERVICE)) == true) return true
+        if (record.deviceName?.startsWith("G360R") == true) return true
+        return indexOf(record.bytes ?: return false, SERVICE_LE) >= 0
+    }
+
+    /** Our G360R-xxxxxx name from the raw record, where Android could not parse it; null if absent. */
+    internal fun rawName(raw: ByteArray?): String? {
+        raw ?: return null
+        val at = indexOf(raw, NAME_PREFIX)
+        if (at < 0 || at + NAME_LENGTH > raw.size) return null
+        val name = String(raw, at, NAME_LENGTH, Charsets.US_ASCII)
+        return name.takeIf { n -> n.substring(NAME_PREFIX.size).all { it.isLetterOrDigit() } }
+    }
+
+    internal fun indexOf(hay: ByteArray, needle: ByteArray): Int {
+        outer@ for (i in 0..hay.size - needle.size) {
+            for (j in needle.indices) if (hay[i + j] != needle[j]) continue@outer
+            return i
+        }
+        return -1
     }
 }

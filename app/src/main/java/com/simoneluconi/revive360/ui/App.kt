@@ -80,7 +80,7 @@ class AppActions(
     val home: () -> Unit,
     val message: (String, MessageKind) -> Unit,
     /** The system's chooser for the camera's Wi-Fi (see MainActivity.findCamera). */
-    val findCamera: (onResult: (CompanionWifi.Found?) -> Unit) -> Unit,
+    val findCamera: (onResult: (CompanionWifi.Choice) -> Unit) -> Unit,
 )
 
 enum class MessageKind { INFO, GOOD, BAD }
@@ -93,7 +93,7 @@ private data class Message(val text: String, val kind: MessageKind, val id: Long
 private data class Entry(val id: Int, val screen: Screen)
 
 @Composable
-fun AppRoot(app: Revive360App, findCamera: ((CompanionWifi.Found?) -> Unit) -> Unit) {
+fun AppRoot(app: Revive360App, findCamera: ((CompanionWifi.Choice) -> Unit) -> Unit) {
     val theme by app.settings.theme.collectAsStateWithLifecycle()
     val accent by app.settings.accent.collectAsStateWithLifecycle()
     val haptics by app.settings.haptics.collectAsStateWithLifecycle()

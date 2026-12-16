@@ -85,8 +85,15 @@ class BleSession private constructor(private val gatt: BluetoothGatt, private va
         if (!started) throw IOException("write refused")
         // A timeout must be an IOException: withTimeout's TimeoutCancellationException is a
         // CancellationException, which the callers pass on, and it ended the whole wake silently
-        withTimeoutOrNull(OP_TIMEOUT_MS) { done.await() } ?: throw IOException("the camera did not confirm a write")
+        withTimeoutOrNull(OP_TIMEOUT_MS) { done.await() } ?: throw WriteUnconfirmed()
     }
+
+    /**
+     * The write went out but its response never came. The camera may well have acted on it: on
+     * some phones the SM-R210 starts its Wi-Fi while the response is lost (issue #3). The
+     * connection is then of no further use: the phone's GATT queue stays busy.
+     */
+    class WriteUnconfirmed : IOException("the camera did not confirm a write")
 
     private class Callback : BluetoothGattCallback() {
         /** BluetoothGatt.refresh(): hidden, but the only way to drop a stale service cache */
@@ -143,8 +150,14 @@ class BleSession private constructor(private val gatt: BluetoothGatt, private va
         private const val CONNECT_TIMEOUT_MS = 10_000L
         private const val OP_TIMEOUT_MS = 8_000L
 
+        /**
+         * For a first connection, while pairing: the first service discovery can take far longer
+         * (issue #6: the bond finished ~20 s in, with the camera's stock stack busy meanwhile).
+         */
+        const val FIRST_CONNECT_TIMEOUT_MS = 30_000L
+
         /** Connects to the camera at [address] and finds its service. */
-        suspend fun open(context: Context, address: String): BleSession {
+        suspend fun open(context: Context, address: String, timeoutMs: Long = CONNECT_TIMEOUT_MS): BleSession {
             val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
                 ?.takeIf { it.isEnabled } ?: throw IOException("Bluetooth is off")
             val device = adapter.getRemoteDevice(address)
@@ -153,7 +166,7 @@ class BleSession private constructor(private val gatt: BluetoothGatt, private va
             val gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
                 ?: throw IOException("cannot connect to $address")
             try {
-                withTimeout(CONNECT_TIMEOUT_MS) { callback.ready.await() }
+                withTimeout(timeoutMs) { callback.ready.await() }
             } catch (e: Exception) {
                 runCatching { gatt.close() }
                 throw if (e is IOException) e else IOException("the camera did not answer over Bluetooth", e)
