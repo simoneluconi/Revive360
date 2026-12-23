@@ -31,7 +31,7 @@ object AppIcons {
 
     /** The icon for a camera model as `info` reports it (SM-C200, SM-R210); [Camera360] when unknown. */
     fun cameraFor(model: String?) = if (model == "SM-R210") Camera360R210 else Camera360
-    val Shutter = icon(circle(12f, 12f, 8f), circle(12f, 12f, 4f))
+    val Camera = icon("M4 7.5h3L8.5 5h7L17 7.5h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1z", circle(12f, 13f, 3.5f))
     val Photo = icon(
         "M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z",
         "M4 16l5-5 4 4 2-2 5 5",

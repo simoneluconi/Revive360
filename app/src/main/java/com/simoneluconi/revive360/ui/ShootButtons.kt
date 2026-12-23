@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.simoneluconi.revive360.R
@@ -65,9 +67,11 @@ internal fun RecordButton(active: Boolean, busy: Boolean, enabled: Boolean = tru
         if (busy) {
             Spinner(size = 28.dp)
         } else {
-            // A round dot to start, a rounded square to stop
+            // A round dot with a video camera to start, a rounded square to stop
             val inner = if (active) 30.dp else 56.dp
-            Box(Modifier.size(inner).clip(RoundedCornerShape(corner.dp)).background(colors.bad))
+            Box(Modifier.size(inner).clip(RoundedCornerShape(corner.dp)).background(colors.bad), contentAlignment = Alignment.Center) {
+                if (!active) Icon(AppIcons.Video, if (colors.bad.luminance() > 0.45f) Color(0xFF0F1318) else Color.White, size = 28.dp)
+            }
         }
     }
 }
@@ -89,7 +93,7 @@ internal fun ShutterButton(busy: Boolean, enabled: Boolean = true, onClick: () -
             .pressable(enabled = enabled && !busy, label = stringResource(R.string.capture_action), onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        if (busy) Spinner(size = 28.dp) else Icon(AppIcons.Shutter, colors.onAccent, size = 30.dp)
+        if (busy) Spinner(size = 28.dp) else Icon(AppIcons.Camera, colors.onAccent, size = 30.dp)
     }
 }
 
