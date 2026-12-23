@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -42,18 +43,20 @@ internal fun elapsedSeconds(reported: Long?): Long {
     return base.first + (now - base.second) / 1_000
 }
 
+/** [enabled] false: greyed out, not busy (nothing to wait for on this button) */
 @Composable
-internal fun RecordButton(active: Boolean, busy: Boolean, onClick: () -> Unit) {
+internal fun RecordButton(active: Boolean, busy: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val colors = LocalAppColors.current
     val ring by animateColorAsState(if (busy) colors.warn else colors.bad, tween(200), label = "ring")
     val corner by animateFloatAsState(if (active) 8f else 40f, tween(200), label = "corner")
     Box(
         Modifier
             .size(84.dp)
+            .alpha(if (enabled || busy) 1f else DISABLED_ALPHA)
             .clip(CircleShape)
             .border(4.dp, ring, CircleShape)
             .pressable(
-                enabled = !busy,
+                enabled = enabled && !busy,
                 label = stringResource(if (active) R.string.record_stop else R.string.record_start),
                 onClick = onClick,
             ),
@@ -69,21 +72,25 @@ internal fun RecordButton(active: Boolean, busy: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** [enabled] as for [RecordButton] */
 @Composable
-internal fun ShutterButton(busy: Boolean, onClick: () -> Unit) {
+internal fun ShutterButton(busy: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val colors = LocalAppColors.current
     val ring by animateColorAsState(if (busy) colors.warn else colors.accent, tween(200), label = "ring")
     Box(
         Modifier
             .size(84.dp)
+            .alpha(if (enabled || busy) 1f else DISABLED_ALPHA)
             .clip(CircleShape)
             .border(4.dp, ring, CircleShape)
             .padding(8.dp)
             .clip(CircleShape)
             .background(if (busy) colors.surface2 else colors.accent)
-            .pressable(enabled = !busy, label = stringResource(R.string.capture_action), onClick = onClick),
+            .pressable(enabled = enabled && !busy, label = stringResource(R.string.capture_action), onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (busy) Spinner(size = 28.dp) else Icon(AppIcons.Shutter, colors.onAccent, size = 30.dp)
     }
 }
+
+private const val DISABLED_ALPHA = 0.4f

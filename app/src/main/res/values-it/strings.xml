@@ -80,8 +80,13 @@
     <string name="liveview_connecting">Avvio del flusso della fotocamera…</string>
     <string name="liveview_failed">L\'anteprima si è interrotta: %1$s</string>
     <string name="liveview_info">%1$d×%2$d · %3$d fps</string>
-    <string name="liveview_hint">Le due lenti come le vede la fotocamera. Per scattare o registrare la fotocamera chiude l\'anteprima.</string>
+    <string name="liveview_hint">Le due lenti come le vede la fotocamera. Per scattare o registrare la fotocamera chiude l\'anteprima, che poi torna.</string>
     <string name="liveview_hint_full">Tocca l\'immagine per lo schermo intero.</string>
+    <string name="liveview_shooting">Scatto in corso; l\'anteprima torna subito dopo…</string>
+    <string name="liveview_record_starting">Chiusura dell\'anteprima e avvio della registrazione…</string>
+    <string name="liveview_recording">L\'anteprima è spenta durante la registrazione; torna quando la fermi.</string>
+    <string name="liveview_recording_short">Registrazione</string>
+    <string name="liveview_shot_stuck">La fotocamera non ha finito la foto. Riaprire ora l\'anteprima potrebbe bloccarla: riavviala prima.</string>
     <string name="value_never">Mai</string>
     <string name="setting_ev">Esposizione</string>
     <string name="setting_iso_limit">Limite ISO</string>
