@@ -125,6 +125,7 @@
     <string name="record_stop">Ferma registrazione</string>
     <string name="record_hint">Tocca per registrare</string>
     <string name="record_hint_timelapse">Tocca per avviare il time-lapse</string>
+    <string name="record_hint_looping">Tocca per avviare il loop</string>
     <string name="record_running">Registrazione · %1$s · tocca per fermare</string>
     <string name="record_saving">Salvataggio del video…</string>
     <string name="record_done">Salvato: %1$s</string>

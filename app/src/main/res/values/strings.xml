@@ -127,6 +127,7 @@
     <string name="record_stop">Stop recording</string>
     <string name="record_hint">Tap to start recording</string>
     <string name="record_hint_timelapse">Tap to start the time-lapse</string>
+    <string name="record_hint_looping">Tap to start the loop</string>
     <string name="record_running">Recording · %1$s · tap to stop</string>
     <string name="record_saving">Saving the video…</string>
     <string name="record_done">Saved: %1$s</string>

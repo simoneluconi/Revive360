@@ -585,6 +585,7 @@ private fun CaptureBar(info: CameraInfo, shot: ShotChoice, changer: SettingChang
             recording -> stringResource(R.string.record_running, Format.elapsed(elapsedSeconds(v.elapsedS)))
             v.busy -> stringResource(R.string.capture_busy)
             v.recordMode && v.shootingMode == ShootingModes.TIMELAPSE -> stringResource(R.string.record_hint_timelapse)
+            v.recordMode && v.shootingMode == ShootingModes.LOOPING -> stringResource(R.string.record_hint_looping)
             v.recordMode -> stringResource(R.string.record_hint)
             else -> stringResource(R.string.capture_hint)
         },
