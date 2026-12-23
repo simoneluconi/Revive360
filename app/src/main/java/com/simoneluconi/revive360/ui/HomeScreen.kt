@@ -15,6 +15,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -533,7 +534,7 @@ private fun CaptureBar(info: CameraInfo, shot: ShotChoice, changer: SettingChang
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         // The gallery on the left of the shutter, as in a camera app; the right side balances it
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (v.caps.listFiles) GalleryButton()
+            if (v.caps.listFiles) Captioned(stringResource(R.string.gallery_title)) { GalleryButton() }
         }
         if (v.recordMode || recording) {
             RecordButton(active = recording, busy = v.recordBusy) {
@@ -573,8 +574,7 @@ private fun CaptureBar(info: CameraInfo, shot: ShotChoice, changer: SettingChang
         // The live view on the right, the gallery's counterpart
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             if (v.caps.liveview && !recording) {
-                RoundIconButton(AppIcons.Live, label = stringResource(R.string.liveview_title), size = 56.dp,
-                    background = colors.surface2) { nav.navigate(Screen.LiveView) }
+                Captioned(stringResource(R.string.liveview_short)) { LiveViewButton { nav.navigate(Screen.LiveView) } }
             }
         }
     }
@@ -788,6 +788,34 @@ private fun GalleryButton() {
         } else {
             Icon(AppIcons.Gallery, colors.text2, size = 24.dp)
         }
+    }
+}
+
+/** A side button of the capture bar with its name under it. */
+@Composable
+private fun Captioned(caption: String, button: @Composable () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        button()
+        Spacer(Modifier.height(4.dp))
+        Label(caption, size = 12.sp, color = LocalAppColors.current.text2, maxLines = 1)
+    }
+}
+
+/** A screen with a red dot: the camera's picture, live. */
+@Composable
+private fun LiveViewButton(onClick: () -> Unit) {
+    val colors = LocalAppColors.current
+    Box(
+        Modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .background(colors.surface2)
+            .pressable(label = stringResource(R.string.liveview_title), onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(AppIcons.Live, colors.text, size = 26.dp)
+        // In the middle of the screen, which sits a little above the icon's centre
+        Box(Modifier.offset(y = (-1.5).dp).size(7.dp).clip(CircleShape).background(colors.bad))
     }
 }
 

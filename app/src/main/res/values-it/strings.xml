@@ -77,6 +77,7 @@
     <string name="power_off_done">La fotocamera si sta spegnendo</string>
     <string name="connection_wifi">Wi-Fi %1$s GHz · canale %2$d · %3$d Mbit/s</string>
     <string name="liveview_title">Anteprima dal vivo</string>
+    <string name="liveview_short">Live</string>
     <string name="liveview_connecting">Avvio del flusso della fotocamera…</string>
     <string name="liveview_failed">L\'anteprima si è interrotta: %1$s</string>
     <string name="liveview_info">%1$d×%2$d · %3$d fps</string>

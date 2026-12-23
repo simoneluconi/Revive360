@@ -79,6 +79,7 @@
     <string name="power_off_done">The camera is switching off</string>
     <string name="connection_wifi">Wi-Fi %1$s GHz · channel %2$d · %3$d Mbit/s</string>
     <string name="liveview_title">Live view</string>
+    <string name="liveview_short">Live</string>
     <string name="liveview_connecting">Starting the camera\'s stream…</string>
     <string name="liveview_failed">The live view stopped: %1$s</string>
     <string name="liveview_info">%1$d×%2$d · %3$d fps</string>
