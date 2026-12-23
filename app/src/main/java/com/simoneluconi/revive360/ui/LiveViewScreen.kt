@@ -86,6 +86,9 @@ fun LiveViewScreen() {
     val status by controller.status.collectAsStateWithLifecycle()
     val caps = (link as? LinkState.Connected)?.info?.capabilities
     val recordingNow = status?.recording?.active == true
+    val settings by controller.cameraSettings.collectAsStateWithLifecycle()
+    // What the record button starts: the camera's mode when it records, a video otherwise
+    val recordMode = settings?.values?.get(SettingIds.MODE)?.takeIf(ShootingModes::records) ?: ShootingModes.VIDEO
     // A recording already running (the camera's own button): no live view until it stops
     var shot by remember { mutableStateOf(if (controller.status.value?.recording?.active == true) Shot.RECORDING else Shot.NONE) }
     var size by remember { mutableStateOf<Pair<Int, Int>?>(null) }
@@ -303,6 +306,7 @@ fun LiveViewScreen() {
                 shot = shot,
                 photo = caps.captureModes.isNotEmpty(),
                 record = caps.record,
+                recordMode = recordMode,
                 // Only a playing stream (or none) is closed for a shot: one still starting would
                 // keep the camera busy until it played
                 ready = shot == Shot.NONE && (frames > 0L || error != null),
@@ -352,6 +356,7 @@ private fun ShootRow(
     shot: Shot,
     photo: Boolean,
     record: Boolean,
+    recordMode: String,
     ready: Boolean,
     onPhoto: () -> Unit,
     onRecord: () -> Unit,
@@ -359,12 +364,12 @@ private fun ShootRow(
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         if (shot == Shot.RECORDING || shot == Shot.RECORD_SAVING) {
-            RecordButton(active = true, busy = shot == Shot.RECORD_SAVING, onClick = onStop)
+            RecordButton(active = true, busy = shot == Shot.RECORD_SAVING, mode = recordMode, onClick = onStop)
             return@Row
         }
         if (photo) ShutterButton(busy = shot == Shot.PHOTO, enabled = ready, onClick = onPhoto)
         if (photo && record) Spacer(Modifier.width(40.dp))
-        if (record) RecordButton(active = false, busy = shot == Shot.RECORD_STARTING, enabled = ready, onClick = onRecord)
+        if (record) RecordButton(active = false, busy = shot == Shot.RECORD_STARTING, mode = recordMode, enabled = ready, onClick = onRecord)
     }
 }
 

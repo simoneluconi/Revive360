@@ -537,7 +537,7 @@ private fun CaptureBar(info: CameraInfo, shot: ShotChoice, changer: SettingChang
             if (v.caps.listFiles) Captioned(stringResource(R.string.gallery_title)) { GalleryButton() }
         }
         if (v.recordMode || recording) {
-            RecordButton(active = recording, busy = v.recordBusy) {
+            RecordButton(active = recording, busy = v.recordBusy, mode = v.shootingMode) {
                 scope.launch {
                     try {
                         controller.record(start = !recording)

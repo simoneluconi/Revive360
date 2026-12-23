@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.simoneluconi.revive360.R
+import com.simoneluconi.revive360.protocol.ShootingModes
 import com.simoneluconi.revive360.ui.theme.LocalAppColors
 import kotlinx.coroutines.delay
 
@@ -45,9 +46,12 @@ internal fun elapsedSeconds(reported: Long?): Long {
     return base.first + (now - base.second) / 1_000
 }
 
-/** [enabled] false: greyed out, not busy (nothing to wait for on this button) */
+/**
+ * [enabled] false: greyed out, not busy (nothing to wait for on this button). [mode] is the
+ * shooting mode it records in (ShootingModes), shown by its icon.
+ */
 @Composable
-internal fun RecordButton(active: Boolean, busy: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun RecordButton(active: Boolean, busy: Boolean, mode: String?, enabled: Boolean = true, onClick: () -> Unit) {
     val colors = LocalAppColors.current
     val ring by animateColorAsState(if (busy) colors.warn else colors.bad, tween(200), label = "ring")
     val corner by animateFloatAsState(if (active) 8f else 40f, tween(200), label = "corner")
@@ -67,10 +71,10 @@ internal fun RecordButton(active: Boolean, busy: Boolean, enabled: Boolean = tru
         if (busy) {
             Spinner(size = 28.dp)
         } else {
-            // A round dot with a video camera to start, a rounded square to stop
+            // A round dot with the mode's icon to start, a rounded square to stop
             val inner = if (active) 30.dp else 56.dp
             Box(Modifier.size(inner).clip(RoundedCornerShape(corner.dp)).background(colors.bad), contentAlignment = Alignment.Center) {
-                if (!active) Icon(AppIcons.Video, if (colors.bad.luminance() > 0.45f) Color(0xFF0F1318) else Color.White, size = 28.dp)
+                if (!active) Icon(recordIcon(mode), if (colors.bad.luminance() > 0.45f) Color(0xFF0F1318) else Color.White, size = 28.dp)
             }
         }
     }
@@ -95,6 +99,12 @@ internal fun ShutterButton(busy: Boolean, enabled: Boolean = true, onClick: () -
     ) {
         if (busy) Spinner(size = 28.dp) else Icon(AppIcons.Camera, colors.onAccent, size = 30.dp)
     }
+}
+
+private fun recordIcon(mode: String?) = when (mode) {
+    ShootingModes.TIMELAPSE -> AppIcons.Timelapse
+    ShootingModes.LOOPING -> AppIcons.Loop
+    else -> AppIcons.Video
 }
 
 private const val DISABLED_ALPHA = 0.4f
