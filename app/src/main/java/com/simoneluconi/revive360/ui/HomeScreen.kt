@@ -7,7 +7,6 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -75,7 +74,6 @@ import com.simoneluconi.revive360.settings.PairedCamera
 import com.simoneluconi.revive360.ui.theme.LocalAppColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -636,21 +634,6 @@ private fun CaptureCard(info: CameraInfo, shot: ShotChoice, changer: SettingChan
     }
 }
 
-/** Seconds since the camera last reported [reported], counted on between status polls. */
-@Composable
-private fun elapsedSeconds(reported: Long?): Long {
-    var base by remember { mutableStateOf(0L to 0L) }   // (reported seconds, local time it arrived)
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(reported) {
-        base = (reported ?: 0L) to System.currentTimeMillis()
-        while (true) {
-            now = System.currentTimeMillis()
-            delay(1_000)
-        }
-    }
-    return base.first + (now - base.second) / 1_000
-}
-
 /**
  * Changes to the camera's settings (protocol §5.12), one at a time: the camera answers the values in
  * force. Nothing changes while [locked].
@@ -778,52 +761,6 @@ private fun CameraSettingRow(full: SettingDef, settings: CameraSettings?, change
     Format.settingHint(resources, def.id)?.let {
         Spacer(Modifier.height(6.dp))
         Label(it, size = 12.sp, color = colors.text2)
-    }
-}
-
-@Composable
-private fun RecordButton(active: Boolean, busy: Boolean, onClick: () -> Unit) {
-    val colors = LocalAppColors.current
-    val ring by animateColorAsState(if (busy) colors.warn else colors.bad, tween(200), label = "ring")
-    val corner by animateFloatAsState(if (active) 8f else 40f, tween(200), label = "corner")
-    Box(
-        Modifier
-            .size(84.dp)
-            .clip(CircleShape)
-            .border(4.dp, ring, CircleShape)
-            .pressable(
-                enabled = !busy,
-                label = stringResource(if (active) R.string.record_stop else R.string.record_start),
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (busy) {
-            Spinner(size = 28.dp)
-        } else {
-            // A round dot to start, a rounded square to stop
-            val inner = if (active) 30.dp else 56.dp
-            Box(Modifier.size(inner).clip(RoundedCornerShape(corner.dp)).background(colors.bad))
-        }
-    }
-}
-
-@Composable
-private fun ShutterButton(busy: Boolean, onClick: () -> Unit) {
-    val colors = LocalAppColors.current
-    val ring by animateColorAsState(if (busy) colors.warn else colors.accent, tween(200), label = "ring")
-    Box(
-        Modifier
-            .size(84.dp)
-            .clip(CircleShape)
-            .border(4.dp, ring, CircleShape)
-            .padding(8.dp)
-            .clip(CircleShape)
-            .background(if (busy) colors.surface2 else colors.accent)
-            .pressable(enabled = !busy, label = stringResource(R.string.capture_action), onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (busy) Spinner(size = 28.dp) else Icon(AppIcons.Shutter, colors.onAccent, size = 30.dp)
     }
 }
 
