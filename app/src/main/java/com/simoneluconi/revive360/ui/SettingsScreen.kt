@@ -2,6 +2,7 @@ package com.simoneluconi.revive360.ui
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +42,8 @@ import com.simoneluconi.revive360.BuildConfig
 import com.simoneluconi.revive360.R
 import com.simoneluconi.revive360.link.LinkState
 import com.simoneluconi.revive360.settings.Accent
+import com.simoneluconi.revive360.settings.AppLanguage
+import com.simoneluconi.revive360.settings.AppLanguages
 import com.simoneluconi.revive360.settings.ThemeMode
 import com.simoneluconi.revive360.ui.theme.LocalAppColors
 
@@ -164,6 +169,8 @@ fun SettingsScreen() {
             })
         }
 
+        LanguageSection()
+
         SectionTitle(stringResource(R.string.settings_support))
         Card(padding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)) {
             SettingRow(title = stringResource(R.string.log_title), icon = AppIcons.List, onClick = { nav.navigate(Screen.Log) })
@@ -240,6 +247,36 @@ private fun DeveloperCard() {
                     host = ""
                     app.settings.setDevHost(null)
                     app.controller.connect()
+                }
+            }
+        }
+    }
+}
+
+/** The app's language: the phone's, or one the app is translated into, each named in itself. */
+@Composable
+private fun LanguageSection() {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    // Changing it recreates the screen, which reads it again
+    val current = remember { AppLanguages.current(context) }
+    SectionTitle(stringResource(R.string.settings_language))
+    Card {
+        // All four in sight, the one in use too: they wrap instead of scrolling
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppLanguage.entries.forEach { language ->
+                Chip(
+                    stringResource(
+                        when (language) {
+                            AppLanguage.SYSTEM -> R.string.language_system
+                            AppLanguage.ENGLISH -> R.string.language_english
+                            AppLanguage.FRENCH -> R.string.language_french
+                            AppLanguage.ITALIAN -> R.string.language_italian
+                        }
+                    ),
+                    selected = language == current,
+                ) {
+                    if (language != current && activity != null) AppLanguages.set(activity, language)
                 }
             }
         }
