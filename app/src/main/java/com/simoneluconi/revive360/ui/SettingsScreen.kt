@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -100,13 +101,14 @@ fun SettingsScreen() {
                 Spacer(Modifier.height(12.dp))
                 if (info?.capabilities?.power == true) {
                     Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // The buttons wrap rather than cut their names short
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         PillButton(stringResource(R.string.power_reboot), icon = AppIcons.Refresh) { confirmPower = false }
                         PillButton(stringResource(R.string.power_off), icon = AppIcons.Close) { confirmPower = true }
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillButton(stringResource(R.string.settings_repair), icon = AppIcons.Key) { nav.navigate(Screen.Pair(camera!!.id)) }
                     PillButton(stringResource(R.string.settings_forget), icon = AppIcons.Trash, style = ButtonStyle.DANGER) {
                         confirmForget = true
