@@ -92,6 +92,14 @@ class ShutterRelay {
     var trigger: (() -> Unit)? = null
 }
 
+/** When the volume key is the shutter: consumed in both directions while armed, fires once on press. */
+object ShutterKey {
+    fun consumes(volumeDown: Boolean, armed: Boolean): Boolean = volumeDown && armed
+
+    fun fires(volumeDown: Boolean, down: Boolean, repeat: Int, armed: Boolean): Boolean =
+        volumeDown && armed && down && repeat == 0
+}
+
 private data class Message(val text: String, val kind: MessageKind, val id: Long = System.nanoTime())
 
 /** One screen in the back stack; [id] tells two visits of the same screen apart. */

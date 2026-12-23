@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.simoneluconi.revive360.link.CompanionWifi
 import com.simoneluconi.revive360.ui.AppRoot
+import com.simoneluconi.revive360.ui.ShutterKey
 
 /** Hosts the Compose UI and the system prompts it needs (Wi-Fi permission, the companion chooser). */
 class MainActivity : ComponentActivity() {
@@ -51,11 +52,11 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val shutter = app.shutter.trigger
-        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && shutter != null) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) shutter()
-            return true
-        }
-        return super.dispatchKeyEvent(event)
+        val armed = shutter != null
+        val volumeDown = event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+        if (!ShutterKey.consumes(volumeDown, armed)) return super.dispatchKeyEvent(event)
+        if (ShutterKey.fires(volumeDown, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, armed)) shutter?.invoke()
+        return true
     }
 
     /** The system's chooser for the camera's Wi-Fi: [onResult] gets how it ended. */
