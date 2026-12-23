@@ -530,7 +530,7 @@ private fun CaptureBar(info: CameraInfo, shot: ShotChoice, changer: SettingChang
     val mode = shot.mode(v.caps)
 
     v.caps.setting(SettingIds.MODE)?.let { ModeChips(it, v.settings, changer) }
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(18.dp))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         // The gallery on the left of the shutter, as in a camera app; the right side balances it
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -578,7 +578,7 @@ private fun CaptureBar(info: CameraInfo, shot: ShotChoice, changer: SettingChang
             }
         }
     }
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(14.dp))
     Label(
         when {
             v.recordBusy && recording -> stringResource(R.string.record_saving)
@@ -609,8 +609,8 @@ private fun CaptureCard(info: CameraInfo, shot: ShotChoice, changer: SettingChan
         Label(stringResource(R.string.capture_title), size = 13.sp, color = colors.text2, weight = FontWeight.Bold)
         if (caps.settings.isNotEmpty()) SettingRows(caps.settings, v.settings, v.shootingMode, changer)
         if (caps.captureModes.size > 1 && !v.recordMode) {
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Spacer(Modifier.height(18.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 caps.captureModes.forEach { m ->
                     Chip(Format.mode(resources, m), selected = m == mode) { shot.modeWire = m.wire }
                 }
@@ -618,8 +618,8 @@ private fun CaptureCard(info: CameraInfo, shot: ShotChoice, changer: SettingChan
         }
         // Quality applies to the JPEG: not offered for RAW alone
         if (caps.photoQualities.size > 1 && mode != CaptureMode.RAW && !v.recordMode) {
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 caps.photoQualities.forEach { q ->
                     Chip(Format.quality(resources, q), selected = q == quality) { shot.quality = q }
                 }
@@ -627,9 +627,9 @@ private fun CaptureCard(info: CameraInfo, shot: ShotChoice, changer: SettingChan
         }
         val files = last?.files.orEmpty()
         if (files.isNotEmpty()) {
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(20.dp))
             Hairline()
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
             LastCapture(files)
         }
     }
@@ -670,7 +670,7 @@ private class SettingChanger(
 @Composable
 private fun ModeChips(def: SettingDef, settings: CameraSettings?, changer: SettingChanger) {
     val resources = LocalResources.current
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         def.values.forEach { token ->
             Chip(Format.settingValue(resources, def.id, token), selected = token == settings?.values?.get(def.id)) {
                 changer.change(settings?.values, def.id, token)
@@ -704,7 +704,7 @@ private fun SettingRows(defs: List<SettingDef>, settings: CameraSettings?, mode:
     val (advanced, basic) = shown.partition { it.id in SettingIds.ADVANCED }
     basic.forEach { CameraSettingRow(it, settings, changer) }
     if (advanced.isEmpty()) return
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(22.dp))
     Row(
         Modifier.fillMaxWidth().pressable(label = stringResource(R.string.settings_more)) { more = !more },
         verticalAlignment = Alignment.CenterVertically,
@@ -730,7 +730,7 @@ private fun CameraSettingRow(full: SettingDef, settings: CameraSettings?, change
     LaunchedEffect(changer.pending) { if (changer.pending == null) dragged = null }
     val current = def.values.indexOf(values?.get(def.id))
     val shownIndex = dragged ?: current
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(18.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Label(Format.settingTitle(resources, def.id) ?: def.id, size = 13.sp, color = colors.text2)
         if (changer.pending == def.id) {
@@ -742,7 +742,7 @@ private fun CameraSettingRow(full: SettingDef, settings: CameraSettings?, change
             Label(Format.settingValue(resources, def.id, def.values[shownIndex]), size = 14.sp, weight = FontWeight.Bold, mono = true)
         }
     }
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(10.dp))
     if (slider) {
         ValueSlider(
             value = shownIndex.coerceAtLeast(0),
@@ -752,7 +752,7 @@ private fun CameraSettingRow(full: SettingDef, settings: CameraSettings?, change
         )
         return
     }
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         def.values.forEach { token ->
             Chip(Format.settingValue(resources, def.id, token), selected = token == values?.get(def.id)) {
                 changer.change(values, def.id, token)
@@ -797,7 +797,7 @@ private fun GalleryButton() {
 private fun Captioned(caption: String, button: @Composable () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         button()
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
         Label(caption, size = 12.sp, color = LocalAppColors.current.text2, maxLines = 1)
     }
 }

@@ -302,6 +302,7 @@ fun LiveViewScreen() {
         }
         if (full) return@ScreenScaffold
         if (caps != null && (caps.captureModes.isNotEmpty() || caps.record)) {
+            Spacer(Modifier.height(8.dp))
             ShootRow(
                 shot = shot,
                 photo = caps.captureModes.isNotEmpty(),
@@ -314,6 +315,7 @@ fun LiveViewScreen() {
                 onRecord = ::startRecording,
                 onStop = ::stopRecording,
             )
+            Spacer(Modifier.height(8.dp))
         }
         val problem = error
         if (shot != Shot.NONE) {
