@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -46,6 +47,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             AppRoot(app = app, findCamera = ::findCamera)
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val shutter = app.shutter.trigger
+        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && shutter != null) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) shutter()
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     /** The system's chooser for the camera's Wi-Fi: [onResult] gets how it ended. */

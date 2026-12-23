@@ -9,6 +9,7 @@ import com.simoneluconi.revive360.media.SavedFiles
 import com.simoneluconi.revive360.media.ThumbCache
 import com.simoneluconi.revive360.settings.AppSettings
 import com.simoneluconi.revive360.settings.CameraStore
+import com.simoneluconi.revive360.ui.ShutterRelay
 
 class Revive360App : Application() {
     lateinit var settings: AppSettings
@@ -17,6 +18,7 @@ class Revive360App : Application() {
         private set
     lateinit var controller: CameraController
         private set
+    val shutter = ShutterRelay()
 
     override fun onCreate() {
         super.onCreate()

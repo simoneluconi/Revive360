@@ -87,6 +87,11 @@ enum class MessageKind { INFO, GOOD, BAD }
 
 val LocalActions = staticCompositionLocalOf<AppActions> { error("No AppActions") }
 
+/** The capture bar puts its shutter here, so the volume key can press it too. */
+class ShutterRelay {
+    var trigger: (() -> Unit)? = null
+}
+
 private data class Message(val text: String, val kind: MessageKind, val id: Long = System.nanoTime())
 
 /** One screen in the back stack; [id] tells two visits of the same screen apart. */

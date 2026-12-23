@@ -29,11 +29,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -47,6 +49,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalUriHandler
 import com.simoneluconi.revive360.settings.CameraModels
 import androidx.compose.ui.res.stringResource
@@ -217,6 +220,13 @@ fun CameraScreen() {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val connectedInfo = (state as? LinkState.Connected)?.info
+    // Keep the screen awake while we're in shooting mode
+    val view = LocalView.current
+    val shooting = connectedInfo?.capabilities?.canCapture == true
+    DisposableEffect(shooting) {
+        view.keepScreenOn = shooting
+        onDispose { view.keepScreenOn = false }
+    }
     // Shared by the fixed bar (mode, shutter) and the scrolling card (settings)
     val shot = rememberSaveable(saver = ShotChoice.Saver) { ShotChoice() }
     val changer = remember(controller) {
@@ -530,6 +540,27 @@ private fun CaptureBar(info: CameraInfo, shot: ShotChoice, changer: SettingChang
     val recording = v.recording
     val mode = shot.mode(v.caps)
 
+    val shoot: () -> Unit = {
+        scope.launch {
+            try {
+                val result = controller.capture(mode, if (mode == CaptureMode.RAW) null else shot.quality(v.caps))
+                haptic(Haptic.CONFIRM)
+                nav.message(resources.getString(R.string.capture_done, result.files.size), MessageKind.GOOD)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                haptic(Haptic.REJECT)
+                nav.message(Format.error(resources, e), MessageKind.BAD)
+            }
+        }
+    }
+    val latestShoot = rememberUpdatedState(shoot)
+    val shootable = !v.recordMode && !recording && !v.busy
+    DisposableEffect(shootable) {
+        if (shootable) nav.app.shutter.trigger = { latestShoot.value() }
+        onDispose { nav.app.shutter.trigger = null }
+    }
+
     v.caps.setting(SettingIds.MODE)?.let { ModeChips(it, v.settings, changer) }
     Spacer(Modifier.height(10.dp))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -557,20 +588,7 @@ private fun CaptureBar(info: CameraInfo, shot: ShotChoice, changer: SettingChang
                 }
             }
         } else {
-            ShutterButton(busy = v.busy) {
-                scope.launch {
-                    try {
-                        val result = controller.capture(mode, if (mode == CaptureMode.RAW) null else shot.quality(v.caps))
-                        haptic(Haptic.CONFIRM)
-                        nav.message(resources.getString(R.string.capture_done, result.files.size), MessageKind.GOOD)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        haptic(Haptic.REJECT)
-                        nav.message(Format.error(resources, e), MessageKind.BAD)
-                    }
-                }
-            }
+            ShutterButton(busy = v.busy, onClick = shoot)
         }
         // The live view on the right, the gallery's counterpart
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
