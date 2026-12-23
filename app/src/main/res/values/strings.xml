@@ -291,4 +291,12 @@
     <string name="pair_permission">The app needs the Bluetooth permission to find the camera.</string>
     <string name="pair_manual">Camera without Bluetooth? Enter its code</string>
     <string name="pair_find_wifi">Find the camera\'s Wi-Fi</string>
+
+    <!-- Language -->
+    <string name="settings_language">Language</string>
+    <string name="language_system">Phone\'s language</string>
+    <!-- Each language in itself, as the phone's own settings name it -->
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_french" translatable="false">Français</string>
+    <string name="language_italian" translatable="false">Italiano</string>
 </resources>
