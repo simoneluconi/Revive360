@@ -301,4 +301,8 @@
     <string name="pair_permission">Per trovare la fotocamera l\'app ha bisogno del permesso Bluetooth.</string>
     <string name="pair_manual">Fotocamera senza Bluetooth? Inserisci il codice</string>
     <string name="pair_find_wifi">Cerca il Wi-Fi della fotocamera</string>
+
+    <!-- Language -->
+    <string name="settings_language">Lingua</string>
+    <string name="language_system">Lingua del telefono</string>
 </resources>

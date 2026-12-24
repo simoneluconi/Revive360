@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import com.simoneluconi.revive360.settings.AppLanguages
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -97,8 +98,13 @@ fun AppRoot(app: Revive360App, findCamera: ((CompanionWifi.Choice) -> Unit) -> U
     val theme by app.settings.theme.collectAsStateWithLifecycle()
     val accent by app.settings.accent.collectAsStateWithLifecycle()
     val haptics by app.settings.haptics.collectAsStateWithLifecycle()
-    val stack = remember { mutableStateListOf(Entry(0, Screen.Home)) }
-    var nextId by remember { mutableIntStateOf(1) }
+    val stack = remember {
+        mutableStateListOf(Entry(0, Screen.Home)).apply {
+            // Back from a language change, on the settings it was made in
+            if (AppLanguages.consumeReopenSettings()) add(Entry(1, Screen.Settings))
+        }
+    }
+    var nextId by remember { mutableIntStateOf(2) }
     var forward by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf<Message?>(null) }
     // Each entry keeps its saveable state (scroll positions...) while it is in the stack
