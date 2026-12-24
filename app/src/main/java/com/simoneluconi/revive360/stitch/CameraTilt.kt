@@ -1,6 +1,9 @@
 package com.simoneluconi.revive360.stitch
 
+import java.io.File
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.channels.FileChannel
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -8,10 +11,11 @@ import kotlin.math.sin
 
 /**
  * How the camera stood while it filmed, from the `vrot` box its videos carry (moov/udta): a sample
- * about every half second of three angles, each a big-endian rational in degrees. The first is
- * always 0 (no compass); the second is the tilt about the axis across the lenses; the third, the
- * turn about the lenses' own axis: about 0 standing, about 180 upside down. They are measured from
- * gravity, so they hold from the first sample.
+ * about every half second of three angles, each a big-endian rational in degrees. Its photos carry
+ * one such sample (see [readJpeg]). The first angle is always 0 (no compass); the second is the
+ * tilt about the axis across the lenses; the third, the turn about the lenses' own axis: about 0
+ * standing, about 180 upside down. They are measured from gravity, so they hold from the first
+ * sample.
  */
 data class CameraTilt(
     /** About the axis across the lenses, degrees. */
@@ -21,6 +25,9 @@ data class CameraTilt(
 ) {
     /** The camera stood upside down rather than tilted. */
     val upsideDown: Boolean get() = kotlin.math.abs(roll) > 90f
+
+    /** How far off straight it stood, degrees: from standing, or from upside down when it was. */
+    val leaning: Float get() = maxOf(if (upsideDown) 180f - kotlin.math.abs(roll) else kotlin.math.abs(roll), kotlin.math.abs(pitch))
 
     /**
      * The stitcher's orientation (world to picture, column-major) that puts the horizon back: the
@@ -76,6 +83,78 @@ data class CameraTilt(
             val den = data.int
             return if (den == 0) null else num.toDouble() / den
         }
+
+        /**
+         * The tilt of a camera JPEG, or null when it has none. The photo carries one sample laid out
+         * as in `vrot`, in the Samsung maker note of its EXIF: tag 0x14 holds the first angle's
+         * denominator and the second angle, tag 0x15 starts with the third; the first numerator
+         * ends the tag before.
+         */
+        fun readJpeg(file: File): CameraTilt? = runCatching {
+            RandomAccessFile(file, "r").use { f ->
+                val head = ByteArray(minOf(f.length(), JPEG_HEAD).toInt())
+                f.readFully(head)
+                readJpeg(head)
+            }
+        }.getOrNull()
+
+        /** The tilt in the first bytes of a camera JPEG (its EXIF), or null when it has none. */
+        fun readJpeg(head: ByteArray): CameraTilt? {
+            val tiff = exif(head) ?: return null
+            val data = ByteBuffer.wrap(head, tiff, head.size - tiff).slice()
+            when (data.short.toInt()) {
+                0x4d4d -> data.order(ByteOrder.BIG_ENDIAN)
+                0x4949 -> data.order(ByteOrder.LITTLE_ENDIAN)
+                else -> return null
+            }
+            val ifd0 = data.getInt(4)
+            val exifIfd = entry(data, ifd0, 0x8769)?.let { data.getInt(it + 8) } ?: return null
+            val maker = entry(data, exifIfd, 0x927c)?.let { data.getInt(it + 8) } ?: return null
+            val second = entry(data, maker, 0x14) ?: return null
+            val third = entry(data, maker, 0x15) ?: return null
+            // Three signed longs, then the third angle right after them
+            if (data.getShort(second + 2).toInt() != SLONG || data.getInt(second + 4) != 3) return null
+            val start = data.getInt(second + 8) - 4
+            if (data.getInt(third + 8) != start + 16 || start < 0 || start + SAMPLE_BYTES > data.limit()) return null
+            data.position(start)
+            rational(data) // always 0
+            val pitch = rational(data) ?: return null
+            val roll = rational(data) ?: return null
+            return CameraTilt(pitch.toFloat(), Math.toDegrees(atan2(sin(Math.toRadians(roll)), cos(Math.toRadians(roll)))).toFloat())
+        }
+
+        /** Where the TIFF header of the EXIF segment starts in [head], or null without one. */
+        private fun exif(head: ByteArray): Int? {
+            fun u16(at: Int) = (head[at].toInt() and 0xff shl 8) or (head[at + 1].toInt() and 0xff)
+            if (head.size < 4 || u16(0) != 0xffd8) return null
+            var at = 2
+            while (at + 4 <= head.size && head[at] == 0xff.toByte()) {
+                val marker = head[at + 1].toInt() and 0xff
+                if (marker == 0xda) return null
+                val length = u16(at + 2)
+                if (marker == 0xe1 && at + 10 <= head.size &&
+                    String(head, at + 4, 6, Charsets.ISO_8859_1) == "Exif\u0000\u0000"
+                ) return at + 10
+                at += 2 + length
+            }
+            return null
+        }
+
+        /** Where the entry for [tag] of the IFD at [ifd] starts, or null. */
+        private fun entry(data: ByteBuffer, ifd: Int, tag: Int): Int? {
+            if (ifd < 0 || ifd + 2 > data.limit()) return null
+            val count = data.getShort(ifd).toInt() and 0xffff
+            for (i in 0 until count) {
+                val at = ifd + 2 + 12 * i
+                if (at + 12 > data.limit()) return null
+                if (data.getShort(at).toInt() and 0xffff == tag) return at
+            }
+            return null
+        }
+
+        /** The EXIF comes first in the file and is at most 64 KiB. */
+        private const val JPEG_HEAD = 128L shl 10
+        private const val SLONG = 9
 
         /** The payload of the box at [path] between [start] and [end] of [file]. */
         private fun find(file: FileChannel, start: Long, end: Long, path: List<String>): ByteArray? {

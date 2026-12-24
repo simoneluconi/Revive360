@@ -284,6 +284,8 @@
     <string name="pano_first_view">Vista iniziale</string>
     <string name="pano_first_view_done">La foto 360° si aprirà guardando qui</string>
     <string name="pano_reset">Annulla modifiche</string>
+    <string name="pano_levelled_upside_down">La fotocamera era capovolta: la foto viene raddrizzata.</string>
+    <string name="pano_levelled_tilted">La fotocamera era inclinata di %1$s: la foto viene riportata a un orizzonte dritto.</string>
     <string name="pano_format">Formato</string>
     <string name="pano_kind_360">Foto 360°</string>
     <string name="pano_kind_flat">Foto normale</string>

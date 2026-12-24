@@ -286,6 +286,8 @@
     <string name="pano_first_view">Set first view</string>
     <string name="pano_first_view_done">The 360 photo will open looking here</string>
     <string name="pano_reset">Undo edits</string>
+    <string name="pano_levelled_upside_down">The camera stood upside down: the picture is turned back.</string>
+    <string name="pano_levelled_tilted">The camera leaned %1$s: the picture is turned back to a level horizon.</string>
     <string name="pano_format">Format</string>
     <string name="pano_kind_360">360° photo</string>
     <string name="pano_kind_flat">Normal photo</string>
