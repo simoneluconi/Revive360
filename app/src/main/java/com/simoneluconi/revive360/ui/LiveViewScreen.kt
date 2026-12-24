@@ -13,10 +13,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import android.view.Surface
-import android.view.TextureView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets as ComposeInsets
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +28,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -57,6 +62,11 @@ import com.simoneluconi.revive360.protocol.CaptureMode
 import com.simoneluconi.revive360.protocol.LiveStream
 import com.simoneluconi.revive360.protocol.SettingIds
 import com.simoneluconi.revive360.protocol.ShootingModes
+import com.simoneluconi.revive360.settings.LiveLook
+import com.simoneluconi.revive360.stitch.DualFisheye
+import com.simoneluconi.revive360.stitch.Mat3
+import com.simoneluconi.revive360.stitch.Projection
+import com.simoneluconi.revive360.stitch.ViewState
 import com.simoneluconi.revive360.ui.theme.LocalAppColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -102,17 +112,31 @@ fun LiveViewScreen() {
     // The retry the view already acted on (update runs at every recomposition)
     val handled = remember { intArrayOf(0) }
     var full by rememberSaveable { mutableStateOf(false) }
-    val view = LocalView.current
+    // Stitched into a sphere to look around, or both lenses as they come; the app keeps the choice
+    val look by nav.app.settings.liveLook.collectAsStateWithLifecycle()
+    val sphere = look != LiveLook.LENSES
+    val upsideDown by nav.app.settings.liveUpsideDown.collectAsStateWithLifecycle()
+    // The look the picture was last turned to (update runs at every recomposition)
+    val shownLook = remember { arrayOfNulls<Pair<LiveLook, Boolean>>(1) }
+    val model = remember { DualFisheye() }
+
+    fun startSession(target: PanoramaView, texture: SurfaceTexture) {
+        session.start(
+            Surface(texture),
+            onSize = { w, h ->
+                size = w to h
+                target.liveSide = h
+            },
+            onFrame = { frames = it },
+            onError = { error = it },
+        )
+    }
 
     DisposableEffect(Unit) { onDispose { session.stop() } }
     BackHandler(enabled = full) { full = false }
     // A failure shows outside full screen, where its retry is
     LaunchedEffect(error) { if (error != null) full = false }
-    // Full screen hides the system bars; leaving the screen shows them again
-    DisposableEffect(full) {
-        systemBars(view, show = !full)
-        onDispose { systemBars(view, show = true) }
-    }
+    FullScreen(full)
     LaunchedEffect(Unit) {
         var last = 0L
         while (true) {
@@ -146,10 +170,10 @@ fun LiveViewScreen() {
         }
     }
 
-    // The live view goes first: the camera refuses a shot while it streams
+    // The live view goes first: the camera refuses a shot while it streams. Full screen stays, with
+    // its buttons over the picture.
     fun closeForShot(next: Shot) {
         shot = next
-        full = false
         session.stop()
         frames = 0L
     }
@@ -241,54 +265,88 @@ fun LiveViewScreen() {
     // stream) survive the switch
     ScreenScaffold(title = stringResource(R.string.liveview_title), scroll = false, bare = full) {
         val ratio = size?.let { (w, h) -> w.toFloat() / h } ?: 2f
+        // Above the picture, or over it at the top in full screen
+        val lookRow: @Composable (Modifier) -> Unit = { modifier ->
+            // On a narrow screen the last ones go to a second line
+            FlowRow(
+                modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                for (option in LiveLook.entries) {
+                    Chip(stringResource(option.label), selected = look == option) { nav.app.settings.setLiveLook(option) }
+                }
+                // Turns the sphere; both lenses are shown as they come
+                if (sphere) {
+                    RoundIconButton(
+                        AppIcons.Flip,
+                        label = stringResource(R.string.liveview_upside_down),
+                        background = if (upsideDown) colors.accent else colors.surface2,
+                        tint = if (upsideDown) colors.onAccent else colors.text,
+                        size = 46.dp,
+                    ) { nav.app.settings.setLiveUpsideDown(!upsideDown) }
+                }
+            }
+        }
+        if (!full) lookRow(Modifier)
+        // Under the picture, or over it at the bottom in full screen
+        val shootRow: @Composable (Modifier) -> Unit = { modifier ->
+            if (caps != null && (caps.captureModes.isNotEmpty() || caps.record)) {
+                ShootRow(
+                    shot = shot,
+                    photo = caps.captureModes.isNotEmpty(),
+                    record = caps.record,
+                    recordMode = recordMode,
+                    // Only a playing stream (or none) is closed for a shot: one still starting would
+                    // keep the camera busy until it played
+                    ready = shot == Shot.NONE && (frames > 0L || error != null),
+                    onPhoto = ::takePhoto,
+                    onRecord = ::startRecording,
+                    onStop = ::stopRecording,
+                    modifier = modifier,
+                )
+            }
+        }
         Box(
             (if (full) Modifier.fillMaxSize().background(Color.Black) else Modifier.fillMaxWidth())
                 .pointerInput(Unit) { detectTapGestures { if (shot == Shot.NONE) full = !full } },
             contentAlignment = Alignment.Center,
         ) {
           Box(
-            Modifier.aspectRatio(ratio).clip(RoundedCornerShape(if (full) 0.dp else 20.dp)).background(colors.surface2),
+            // Full screen, the sphere takes all of it: there is no frame to keep, only a view
+            (if (full && sphere) Modifier.fillMaxSize() else Modifier.aspectRatio(ratio))
+                .clip(RoundedCornerShape(if (full) 0.dp else 20.dp)).background(colors.surface2),
             contentAlignment = Alignment.Center,
           ) {
             AndroidView(
                 factory = { context ->
-                    TextureView(context).apply {
-                        surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                            override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
-                                // During a recording the live view opens after it (update below)
-                                if (shot != Shot.NONE) return
-                                session.start(
-                                    Surface(texture),
-                                    onSize = { w, h -> size = w to h },
-                                    onFrame = { frames = it },
-                                    onError = { error = it },
-                                )
-                            }
-
-                            override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) {}
-
-                            override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
-                                // The decoder must be off the surface before it goes
-                                session.stop()
-                                return true
-                            }
-
-                            override fun onSurfaceTextureUpdated(texture: SurfaceTexture) {}
+                    PanoramaView(context, model).apply {
+                        showLook(look, upsideDown)
+                        shownLook[0] = look to upsideDown
+                        onTap = { if (shot == Shot.NONE) full = !full }
+                        // Leaving the screen: the decoder must be off the surface before it goes
+                        onGone = { session.stop() }
+                        startLive { texture ->
+                            // During a recording the live view opens after it (update below)
+                            if (shot != Shot.NONE) return@startLive
+                            session.stop()
+                            startSession(this, texture)
                         }
                     }
                 },
                 update = { view ->
+                    if (shownLook[0] != (look to upsideDown)) {
+                        view.showLook(look, upsideDown)
+                        shownLook[0] = look to upsideDown
+                    }
                     // A retry: a new session on the same surface
-                    if (attempt > handled[0] && shot == Shot.NONE && !session.running && view.isAvailable) {
+                    val texture = view.liveTexture
+                    if (attempt > handled[0] && shot == Shot.NONE && !session.running && texture != null) {
                         handled[0] = attempt
                         error = null
                         shotError = false
-                        session.start(
-                            Surface(view.surfaceTexture),
-                            onSize = { w, h -> size = w to h },
-                            onFrame = { frames = it },
-                            onError = { error = it },
-                        )
+                        startSession(view, texture)
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -299,22 +357,16 @@ fun LiveViewScreen() {
                 else -> Spinner()
             }
           }
+          if (full) {
+              // Clear of the camera cutout; hidden while the camera shoots, the picture is gone then
+              if (shot == Shot.NONE) {
+                  lookRow(Modifier.align(Alignment.TopCenter).windowInsetsPadding(ComposeInsets.safeDrawing).padding(16.dp))
+              }
+              shootRow(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 32.dp))
+          }
         }
         if (full) return@ScreenScaffold
-        if (caps != null && (caps.captureModes.isNotEmpty() || caps.record)) {
-            ShootRow(
-                shot = shot,
-                photo = caps.captureModes.isNotEmpty(),
-                record = caps.record,
-                recordMode = recordMode,
-                // Only a playing stream (or none) is closed for a shot: one still starting would
-                // keep the camera busy until it played
-                ready = shot == Shot.NONE && (frames > 0L || error != null),
-                onPhoto = ::takePhoto,
-                onRecord = ::startRecording,
-                onStop = ::stopRecording,
-            )
-        }
+        shootRow(Modifier)
         val problem = error
         if (shot != Shot.NONE) {
             Label(
@@ -345,10 +397,57 @@ fun LiveViewScreen() {
         }
         Label(stringResource(R.string.liveview_hint_full), Modifier.fillMaxWidth(), size = 13.sp, color = colors.text2,
             align = TextAlign.Center)
-        Label(stringResource(R.string.liveview_hint), Modifier.fillMaxWidth(), size = 13.sp, color = colors.text2,
+        if (sphere) {
+            Label(stringResource(look.hint), Modifier.fillMaxWidth(), size = 13.sp, color = colors.text2, align = TextAlign.Center)
+        }
+        Label(stringResource(if (sphere) R.string.liveview_hint_sphere else R.string.liveview_hint), Modifier.fillMaxWidth(), size = 13.sp, color = colors.text2,
             align = TextAlign.Center)
     }
 }
+
+private val LiveLook.label: Int
+    get() = when (this) {
+        LiveLook.NATURAL -> R.string.liveview_look_natural
+        LiveLook.CLASSIC -> R.string.liveview_look_classic
+        LiveLook.PLANET -> R.string.pano_mode_planet
+        LiveLook.LENSES -> R.string.liveview_lenses
+    }
+
+private val LiveLook.hint: Int
+    get() = when (this) {
+        LiveLook.NATURAL -> R.string.liveview_look_natural_hint
+        LiveLook.CLASSIC -> R.string.liveview_look_classic_hint
+        LiveLook.PLANET -> R.string.liveview_look_planet_hint
+        LiveLook.LENSES -> R.string.liveview_hint
+    }
+
+/**
+ * Turns the picture to [look]: the lens and its first view, which a double tap comes back to. The
+ * way it faces is kept from one sphere look to the next. A camera [upsideDown] has its sphere
+ * turned half a turn about the lenses' axis: up is up again, and the front lens still ahead.
+ */
+private fun PanoramaView.showLook(look: LiveLook, upsideDown: Boolean) {
+    sphere = look != LiveLook.LENSES
+    val level = if (upsideDown) Mat3.rotation(0f, 0f, PI) else Mat3.identity()
+    val first = when (look) {
+        LiveLook.NATURAL, LiveLook.LENSES -> ViewState(projection = Projection.PANNINI, fov = NATURAL_FOV)
+        LiveLook.CLASSIC -> ViewState(projection = Projection.RECTILINEAR, fov = CLASSIC_FOV)
+        // Straight down (positive pitch looks down) through a wide stereographic lens
+        LiveLook.PLANET -> ViewState(projection = Projection.STEREOGRAPHIC, pitch = PI_2, fov = PLANET_FOV)
+    }
+        .copy(level = level)
+    home = first
+    setView(first.copy(yaw = view.yaw))
+}
+
+/** Across the longer side of the screen, degrees (see [PanoramaView]): wide, its sides barely stretched */
+private const val NATURAL_FOV = 110f
+/** An ordinary camera's: wider would stretch the sides */
+private const val CLASSIC_FOV = 90f
+/** The photo viewer's little planet */
+private const val PLANET_FOV = 260f
+private const val PI = Math.PI.toFloat()
+private const val PI_2 = (Math.PI / 2).toFloat()
 
 /** The shutter and the record button under the picture; while recording, the stop button alone. */
 @Composable
@@ -361,8 +460,9 @@ private fun ShootRow(
     onPhoto: () -> Unit,
     onRecord: () -> Unit,
     onStop: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         if (shot == Shot.RECORDING || shot == Shot.RECORD_SAVING) {
             RecordButton(active = true, busy = shot == Shot.RECORD_SAVING, mode = recordMode, onClick = onStop)
             return@Row
@@ -373,23 +473,46 @@ private fun ShootRow(
     }
 }
 
-/** In place of the picture while the camera records: a red dot and the time. */
+/**
+ * Over the picture while the camera records: a red dot and the time. The camera streams no live
+ * view while it records, so the picture under it is the last frame, dimmed.
+ */
 @Composable
 private fun RecordingPanel(elapsedS: Long) {
     val colors = LocalAppColors.current
-    // Over the last frame of the live view
-    Column(
-        Modifier.fillMaxSize().background(colors.surface2),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Dot(colors.bad, size = 14.dp)
-            Spacer(Modifier.width(10.dp))
-            Label(Format.elapsed(elapsedS), size = 28.sp, mono = true)
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
+        // A dark pill keeps the time readable over any picture
+        Column(
+            Modifier.clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.55f))
+                .padding(horizontal = 24.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Dot(colors.bad, size = 14.dp)
+                Spacer(Modifier.width(10.dp))
+                Label(Format.elapsed(elapsedS), size = 28.sp, mono = true, color = Color.White)
+            }
+            Spacer(Modifier.height(4.dp))
+            Label(stringResource(R.string.liveview_recording_short), size = 13.sp, color = Color.White.copy(alpha = 0.85f))
         }
-        Spacer(Modifier.height(6.dp))
-        Label(stringResource(R.string.liveview_recording_short), size = 13.sp, color = colors.text2)
+    }
+}
+
+/**
+ * Full screen hides the system bars and lets the picture go under the camera cutout; leaving the
+ * screen undoes both.
+ */
+@Composable
+internal fun FullScreen(full: Boolean) {
+    val view = LocalView.current
+    val state = LocalFullScreen.current
+    DisposableEffect(full) {
+        systemBars(view, show = !full)
+        state.value = full
+        onDispose {
+            systemBars(view, show = true)
+            state.value = false
+        }
     }
 }
 

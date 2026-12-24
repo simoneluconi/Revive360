@@ -84,6 +84,14 @@
     <string name="liveview_failed">The live view stopped: %1$s</string>
     <string name="liveview_info">%1$d×%2$d · %3$d fps</string>
     <string name="liveview_hint">Both lenses as the camera sees them. The camera closes the live view to take a shot or record, and it comes back after.</string>
+    <string name="liveview_hint_sphere">Both lenses joined on the phone as they stream: drag to look around, pinch to zoom, double tap to go back. Upside down (a ceiling, a pole held below)? The last button turns the picture back. The camera closes the live view to take a shot or record, and it comes back after.</string>
+    <string name="liveview_upside_down">Camera upside down</string>
+    <string name="liveview_look_natural">Natural</string>
+    <string name="liveview_look_classic">Classic</string>
+    <string name="liveview_look_natural_hint">Natural: a wide view; upright lines stay straight and the sides barely stretch.</string>
+    <string name="liveview_look_classic_hint">Classic: like an ordinary camera; every straight line stays straight, but the sides stretch on a wide screen.</string>
+    <string name="liveview_look_planet_hint">Little planet: looking straight down, the whole scene wrapped around the camera.</string>
+    <string name="liveview_lenses">Two lenses</string>
     <string name="liveview_hint_full">Tap the picture for full screen.</string>
     <string name="liveview_shooting">Taking the picture; the live view comes back after it…</string>
     <string name="liveview_record_starting">Closing the live view and starting the recording…</string>
@@ -282,6 +290,8 @@
     <string name="pano_first_view">Set first view</string>
     <string name="pano_first_view_done">The 360 photo will open looking here</string>
     <string name="pano_reset">Undo edits</string>
+    <string name="pano_levelled_upside_down">The camera stood upside down: the picture is turned back.</string>
+    <string name="pano_levelled_tilted">The camera leaned %1$s: the picture is turned back to a level horizon.</string>
     <string name="pano_format">Format</string>
     <string name="pano_kind_360">360° photo</string>
     <string name="pano_kind_flat">Normal photo</string>
@@ -324,6 +334,9 @@
     <string name="video_quality_balanced_hint">4K, good for most uses</string>
     <string name="video_quality_best">Best quality</string>
     <string name="video_quality_best_hint">Full camera resolution, the biggest file</string>
+    <string name="video_level">Level the horizon</string>
+    <string name="video_level_upside_down">The camera stood upside down, %1$s off straight: the video is turned back.</string>
+    <string name="video_level_tilted">The camera leaned %1$s: the video is turned back to a level horizon.</string>
     <string name="video_estimate_note">Sizes are estimates: busy, moving scenes come out a little bigger.</string>
     <string name="video_convert">Make 360° video</string>
     <string name="video_convert_again">Make it again</string>
