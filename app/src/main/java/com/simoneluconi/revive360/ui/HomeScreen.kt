@@ -346,6 +346,7 @@ private fun ConnectionCard(state: LinkState, savedName: String?, savedModel: Str
             }
         }
         MissingPermissions()
+        RadioNotices()
     }
 }
 
