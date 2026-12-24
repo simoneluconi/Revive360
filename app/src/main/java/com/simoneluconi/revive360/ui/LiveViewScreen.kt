@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -146,10 +148,10 @@ fun LiveViewScreen() {
         }
     }
 
-    // The live view goes first: the camera refuses a shot while it streams
+    // The live view goes first: the camera refuses a shot while it streams. Full screen stays, with
+    // its buttons over the picture.
     fun closeForShot(next: Shot) {
         shot = next
-        full = false
         session.stop()
         frames = 0L
     }
@@ -241,6 +243,24 @@ fun LiveViewScreen() {
     // stream) survive the switch
     ScreenScaffold(title = stringResource(R.string.liveview_title), scroll = false, bare = full) {
         val ratio = size?.let { (w, h) -> w.toFloat() / h } ?: 2f
+        // Under the picture, or over it at the bottom in full screen
+        val shootRow: @Composable (Modifier) -> Unit = { modifier ->
+            if (caps != null && (caps.captureModes.isNotEmpty() || caps.record)) {
+                ShootRow(
+                    shot = shot,
+                    photo = caps.captureModes.isNotEmpty(),
+                    record = caps.record,
+                    recordMode = recordMode,
+                    // Only a playing stream (or none) is closed for a shot: one still starting would
+                    // keep the camera busy until it played
+                    ready = shot == Shot.NONE && (frames > 0L || error != null),
+                    onPhoto = ::takePhoto,
+                    onRecord = ::startRecording,
+                    onStop = ::stopRecording,
+                    modifier = modifier,
+                )
+            }
+        }
         Box(
             (if (full) Modifier.fillMaxSize().background(Color.Black) else Modifier.fillMaxWidth())
                 .pointerInput(Unit) { detectTapGestures { if (shot == Shot.NONE) full = !full } },
@@ -299,22 +319,10 @@ fun LiveViewScreen() {
                 else -> Spinner()
             }
           }
+          if (full) shootRow(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 32.dp))
         }
         if (full) return@ScreenScaffold
-        if (caps != null && (caps.captureModes.isNotEmpty() || caps.record)) {
-            ShootRow(
-                shot = shot,
-                photo = caps.captureModes.isNotEmpty(),
-                record = caps.record,
-                recordMode = recordMode,
-                // Only a playing stream (or none) is closed for a shot: one still starting would
-                // keep the camera busy until it played
-                ready = shot == Shot.NONE && (frames > 0L || error != null),
-                onPhoto = ::takePhoto,
-                onRecord = ::startRecording,
-                onStop = ::stopRecording,
-            )
-        }
+        shootRow(Modifier)
         val problem = error
         if (shot != Shot.NONE) {
             Label(
@@ -361,8 +369,9 @@ private fun ShootRow(
     onPhoto: () -> Unit,
     onRecord: () -> Unit,
     onStop: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         if (shot == Shot.RECORDING || shot == Shot.RECORD_SAVING) {
             RecordButton(active = true, busy = shot == Shot.RECORD_SAVING, mode = recordMode, onClick = onStop)
             return@Row
