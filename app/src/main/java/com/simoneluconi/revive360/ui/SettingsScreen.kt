@@ -44,6 +44,8 @@ import com.simoneluconi.revive360.link.LinkState
 import com.simoneluconi.revive360.settings.Accent
 import com.simoneluconi.revive360.settings.AppLanguage
 import com.simoneluconi.revive360.settings.AppLanguages
+import com.simoneluconi.revive360.settings.SaveFolder
+import com.simoneluconi.revive360.settings.SavePlace
 import com.simoneluconi.revive360.settings.ThemeMode
 import com.simoneluconi.revive360.ui.theme.LocalAppColors
 
@@ -59,6 +61,8 @@ fun SettingsScreen() {
     val cameras by app.store.cameras.collectAsStateWithLifecycle()
     val state by app.controller.state.collectAsStateWithLifecycle()
     val info = (state as? LinkState.Connected)?.info
+    val saveFolder by app.settings.saveFolder.collectAsStateWithLifecycle()
+    var choosingFolder by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
     var confirmPower by remember { mutableStateOf<Boolean?>(null) }   // true = off, false = reboot
     val scope = rememberCoroutineScope()
@@ -171,6 +175,16 @@ fun SettingsScreen() {
 
         LanguageSection()
 
+        SectionTitle(stringResource(R.string.settings_saving))
+        Card(padding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)) {
+            SettingRow(
+                title = stringResource(R.string.save_folder),
+                subtitle = folderSummary(saveFolder),
+                icon = AppIcons.Folder,
+                onClick = { choosingFolder = true },
+            )
+        }
+
         SectionTitle(stringResource(R.string.settings_support))
         Card(padding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)) {
             SettingRow(title = stringResource(R.string.log_title), icon = AppIcons.List, onClick = { nav.navigate(Screen.Log) })
@@ -179,6 +193,10 @@ fun SettingsScreen() {
         if (BuildConfig.DEBUG) DeveloperCard()
 
         Label(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), Modifier.padding(start = 6.dp, top = 8.dp), size = 13.sp, color = colors.text2)
+    }
+
+    if (choosingFolder) {
+        SaveFolderDialog(saveFolder, onDismiss = { choosingFolder = false }) { app.settings.setSaveFolder(it) }
     }
 
     confirmPower?.let { off ->
@@ -215,6 +233,47 @@ fun SettingsScreen() {
             app.controller.forget()
             nav.home()
         }
+    }
+}
+
+/** Where photos and videos go, in a line. */
+@Composable
+private fun folderSummary(folder: SaveFolder): String =
+    if (folder.place == SavePlace.DCIM) folder.photos
+    else stringResource(R.string.save_folder_separate, folder.photos, folder.videos)
+
+/** Picks where saving goes: the shared folders, and a folder of the app's in them. */
+@Composable
+private fun SaveFolderDialog(current: SaveFolder, onDismiss: () -> Unit, onSave: (SaveFolder) -> Unit) {
+    val colors = LocalAppColors.current
+    var place by rememberSaveable { mutableStateOf(current.place) }
+    var typed by rememberSaveable { mutableStateOf(current.name) }
+    val name = SaveFolder.cleanName(typed)
+    AppDialog(
+        title = stringResource(R.string.save_folder_title),
+        onDismiss = onDismiss,
+        buttons = {
+            PillButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+            PillButton(stringResource(R.string.action_save), style = ButtonStyle.PRIMARY, enabled = name != null) {
+                onDismiss()
+                onSave(SaveFolder(place, name ?: return@PillButton))
+            }
+        },
+    ) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(stringResource(R.string.save_place_separate), selected = place == SavePlace.SEPARATE) { place = SavePlace.SEPARATE }
+            Chip(stringResource(R.string.save_place_dcim), selected = place == SavePlace.DCIM) { place = SavePlace.DCIM }
+        }
+        Label(stringResource(R.string.save_folder_name), size = 14.sp, color = colors.text2)
+        TextInput(value = typed, onChange = { typed = it }, placeholder = SaveFolder.DEFAULT_NAME)
+        val shown = SaveFolder(place, name ?: SaveFolder.DEFAULT_NAME)
+        Label(
+            if (name == null) stringResource(R.string.save_folder_invalid)
+            else if (place == SavePlace.DCIM) stringResource(R.string.save_folder_where_together, shown.photos, shown.others)
+            else stringResource(R.string.save_folder_where, shown.photos, shown.videos, shown.others),
+            size = 14.sp, color = if (name == null) colors.bad else colors.text2,
+        )
+        Label(stringResource(R.string.save_folder_kept), size = 14.sp, color = colors.text2)
     }
 }
 

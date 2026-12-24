@@ -257,7 +257,7 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
                 val started = System.currentTimeMillis()
                 withContext(Dispatchers.Default) { work() }
                 EventLog.log("$label saved in ${System.currentTimeMillis() - started} ms")
-                nav.message(resources.getString(R.string.pano_saved, MediaSaver.FOLDER), MessageKind.GOOD)
+                nav.message(resources.getString(R.string.pano_saved, MediaSaver.folder(context).label), MessageKind.GOOD)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -140,7 +140,7 @@ fun GalleryScreen() {
         val ok = b.done - b.failed
         when {
             b.done < b.total -> nav.message(resources.getString(R.string.dng_all_stopped, ok), MessageKind.INFO)
-            b.failed == 0 -> nav.message(resources.getString(R.string.dng_all_done, ok, MediaSaver.FOLDER), MessageKind.GOOD)
+            b.failed == 0 -> nav.message(resources.getString(R.string.dng_all_done, ok, nav.app.settings.saveFolder.value.name), MessageKind.GOOD)
             else -> nav.message(resources.getString(R.string.dng_all_partial, ok, b.failed), MessageKind.BAD)
         }
         controller.dismissDngBatch()
@@ -233,7 +233,7 @@ fun GalleryScreen() {
         val targets = dngTargets
         ConfirmDialog(
             title = stringResource(R.string.dng_all_title, targets.size),
-            message = stringResource(R.string.dng_all_message, Format.bytes(targets.sumOf { it.second.size }), MediaSaver.FOLDER),
+            message = stringResource(R.string.dng_all_message, Format.bytes(targets.sumOf { it.second.size }), nav.app.settings.saveFolder.value.name),
             confirm = stringResource(R.string.dng_action),
             cancel = stringResource(R.string.action_cancel),
             onDismiss = { confirmDngs = false },

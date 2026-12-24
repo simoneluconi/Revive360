@@ -161,7 +161,7 @@ private fun ConvertCard(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(AppIcons.Check, colors.good, size = 18.dp)
                             Spacer(Modifier.width(8.dp))
-                            Label(stringResource(R.string.video_saved, state.name, MediaSaver.FOLDER), size = 14.sp, color = colors.text2)
+                            Label(stringResource(R.string.video_saved, state.name, MediaSaver.folder(LocalContext.current).label), size = 14.sp, color = colors.text2)
                         }
                         Spacer(Modifier.height(4.dp))
                         Label(stringResource(R.string.video_again_replaces), Modifier.padding(start = 26.dp), size = 12.sp, color = colors.text2)

@@ -50,7 +50,8 @@ object PhoneMedia {
             )
             context.contentResolver.query(
                 collection, projection,
-                "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", arrayOf("%/${MediaSaver.FOLDER}/%"),
+                // Whatever folder it went to: the settings may have named another since
+                "${MediaStore.MediaColumns.OWNER_PACKAGE_NAME} = ?", arrayOf(context.packageName),
                 null,
             )?.use { c ->
                 while (c.moveToNext()) {
