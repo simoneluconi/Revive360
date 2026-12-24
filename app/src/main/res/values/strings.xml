@@ -310,4 +310,28 @@
     <string name="language_english" translatable="false">English</string>
     <string name="language_french" translatable="false">Français</string>
     <string name="language_italian" translatable="false">Italiano</string>
+    <!-- A camera video on the phone, and its 360 video -->
+    <string name="video_length">Length</string>
+    <string name="video_resolution">Resolution</string>
+    <string name="video_play">Play</string>
+    <string name="video_play_360">Play the 360° video</string>
+    <string name="video_not_dual">Not a dual-fisheye video from the camera: there is nothing to join.</string>
+    <string name="video_convert_title">360° video</string>
+    <string name="video_convert_info">Joins the two lenses into one 360° video that the phone\'s players, YouTube and Facebook show as a sphere. The original stays as it is.</string>
+    <string name="video_quality_light">Small file</string>
+    <string name="video_quality_light_hint">To send or share, sharp enough on a phone</string>
+    <string name="video_quality_balanced">Balanced</string>
+    <string name="video_quality_balanced_hint">4K, good for most uses</string>
+    <string name="video_quality_best">Best quality</string>
+    <string name="video_quality_best_hint">Full camera resolution, the biggest file</string>
+    <string name="video_estimate_note">Sizes are estimates: busy, moving scenes come out a little bigger.</string>
+    <string name="video_convert">Make 360° video</string>
+    <string name="video_convert_again">Make it again</string>
+    <string name="video_running">Joining the two lenses… %1$d%%</string>
+    <string name="video_starting">Starting…</string>
+    <string name="video_time_left">About %1$s left</string>
+    <string name="video_saved">%1$s saved in the %2$s folder</string>
+    <string name="video_again_replaces">Making it again replaces it.</string>
+    <string name="video_failed">The 360° video was not made: %1$s</string>
+    <string name="video_other_running">Another video is being converted: one at a time.</string>
 </resources>
