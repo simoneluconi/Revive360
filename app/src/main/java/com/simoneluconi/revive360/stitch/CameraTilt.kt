@@ -32,9 +32,10 @@ data class CameraTilt(
     )
 
     companion object {
-        // The camera's angles against the stitcher's axes
+        // The camera's angles against the stitcher's axes, checked on videos filmed upside down
+        // and leaning 43 degrees towards the lens on the record button's side
         private const val ROLL_SIGN = 1f
-        private const val PITCH_SIGN = 1f
+        private const val PITCH_SIGN = -1f
 
         /** Boxes whose payload is only other boxes, on the way to `vrot`. */
         private val CONTAINERS = setOf("moov", "udta")
