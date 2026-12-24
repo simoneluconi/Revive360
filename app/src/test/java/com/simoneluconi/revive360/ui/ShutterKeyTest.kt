@@ -30,6 +30,20 @@ class ShutterKeyTest {
     }
 
     @Test
+    fun photoShutterArmedWhenIdleOnly() {
+        assertTrue(ShutterKey.armed(recordMode = false, recording = false, busy = false, recordBusy = false))
+        assertFalse(ShutterKey.armed(recordMode = false, recording = false, busy = true, recordBusy = false))
+    }
+
+    @Test
+    fun recordToggleArmedInRecordModesAndWhileRecording() {
+        assertTrue(ShutterKey.armed(recordMode = true, recording = false, busy = false, recordBusy = false))
+        assertTrue(ShutterKey.armed(recordMode = true, recording = true, busy = false, recordBusy = false))
+        assertFalse(ShutterKey.armed(recordMode = true, recording = false, busy = false, recordBusy = true))
+        assertFalse(ShutterKey.armed(recordMode = true, recording = true, busy = false, recordBusy = true))
+    }
+
+    @Test
     fun relayArmsAndDisarms() {
         val relay = ShutterRelay()
         var shots = 0

@@ -98,6 +98,10 @@ object ShutterKey {
 
     fun fires(volumeDown: Boolean, down: Boolean, repeat: Int, armed: Boolean): Boolean =
         volumeDown && armed && down && repeat == 0
+
+    /** The capture bar's action is usable: the shutter when idle, the record toggle unless a record change is in flight. */
+    fun armed(recordMode: Boolean, recording: Boolean, busy: Boolean, recordBusy: Boolean): Boolean =
+        if (recordMode || recording) !recordBusy else !busy
 }
 
 private data class Message(val text: String, val kind: MessageKind, val id: Long = System.nanoTime())

@@ -554,10 +554,28 @@ private fun CaptureBar(info: CameraInfo, shot: ShotChoice, changer: SettingChang
             }
         }
     }
-    val latestShoot = rememberUpdatedState(shoot)
-    val shootable = !v.recordMode && !recording && !v.busy
-    DisposableEffect(shootable) {
-        if (shootable) nav.app.shutter.trigger = { latestShoot.value() }
+    val toggleRecord: () -> Unit = {
+        scope.launch {
+            try {
+                controller.record(start = !recording)
+                haptic(Haptic.CONFIRM)
+                val saved = controller.status.value?.recording?.active != true
+                val name = controller.files.value?.firstOrNull()?.name
+                if (saved && recording && name != null) {
+                    nav.message(resources.getString(R.string.record_done, name), MessageKind.GOOD)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                haptic(Haptic.REJECT)
+                nav.message(Format.error(resources, e), MessageKind.BAD)
+            }
+        }
+    }
+    val action = rememberUpdatedState(if (v.recordMode || recording) toggleRecord else shoot)
+    val armed = ShutterKey.armed(v.recordMode, recording, v.busy, v.recordBusy)
+    DisposableEffect(armed) {
+        if (armed) nav.app.shutter.trigger = { action.value() }
         onDispose { nav.app.shutter.trigger = null }
     }
 
@@ -569,24 +587,7 @@ private fun CaptureBar(info: CameraInfo, shot: ShotChoice, changer: SettingChang
             if (v.caps.listFiles) GalleryButton()
         }
         if (v.recordMode || recording) {
-            RecordButton(active = recording, busy = v.recordBusy) {
-                scope.launch {
-                    try {
-                        controller.record(start = !recording)
-                        haptic(Haptic.CONFIRM)
-                        val saved = controller.status.value?.recording?.active != true
-                        val name = controller.files.value?.firstOrNull()?.name
-                        if (saved && recording && name != null) {
-                            nav.message(resources.getString(R.string.record_done, name), MessageKind.GOOD)
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        haptic(Haptic.REJECT)
-                        nav.message(Format.error(resources, e), MessageKind.BAD)
-                    }
-                }
-            }
+            RecordButton(active = recording, busy = v.recordBusy, onClick = toggleRecord)
         } else {
             ShutterButton(busy = v.busy, onClick = shoot)
         }
