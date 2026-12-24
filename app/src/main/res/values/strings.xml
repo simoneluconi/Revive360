@@ -91,7 +91,7 @@
     <string name="liveview_look_classic">Classic</string>
     <string name="liveview_look_natural_hint">Natural: a wide view; upright lines stay straight and the sides barely stretch.</string>
     <string name="liveview_look_classic_hint">Classic: like an ordinary camera; every straight line stays straight, but the sides stretch on a wide screen.</string>
-    <string name="liveview_look_planet_hint">Little planet: looking straight down, the whole scene wrapped around the camera.</string>
+    <string name="liveview_look_planet_hint">Little planet: looking straight down, the whole scene wrapped around the camera. Best on a stand, away from anything close: what is near shows the seam between the lenses.</string>
     <string name="liveview_lenses">Two lenses</string>
     <string name="liveview_hint_full">Tap the picture for full screen.</string>
     <string name="liveview_shooting">Taking the picture; the live view comes back after it…</string>
