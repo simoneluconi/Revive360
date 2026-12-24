@@ -37,14 +37,21 @@ class SphereBinding(private val program: Int) {
 
 /** Dual fisheye to equirectangular (2:1, the format every 360 viewer reads), on the GPU. */
 object Stitcher {
-    private const val FRAGMENT = "#version 300 es\nprecision highp float;\n" + SphereShader.UNIFORMS + """
+    /**
+     * Draws output rows from [uRow0] on, row 0 the top of the panorama. [uFlip] 1: the target's
+     * first row is its bottom (a window surface, as a video encoder's) rather than its top (a
+     * framebuffer read back).
+     */
+    internal const val FRAGMENT = "#version 300 es\nprecision highp float;\n" + SphereShader.UNIFORMS + """
 uniform vec2 uOutSize;
 uniform float uRow0;
+uniform float uFlip;
 uniform mat3 uOrient;
 out vec4 color;
 """ + SphereShader.FUNCTIONS + """
 void main() {
-    vec2 px = vec2(gl_FragCoord.x, uRow0 + gl_FragCoord.y);
+    float y = mix(gl_FragCoord.y, uOutSize.y - gl_FragCoord.y, uFlip);
+    vec2 px = vec2(gl_FragCoord.x, uRow0 + y);
     float lon = px.x / uOutSize.x * 6.28318531 - 3.14159265;
     float lat = 1.57079633 - px.y / uOutSize.y * 3.14159265;
     vec3 d = uOrient * vec3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon));
