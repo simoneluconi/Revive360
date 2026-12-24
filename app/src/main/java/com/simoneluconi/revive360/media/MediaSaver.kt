@@ -3,20 +3,23 @@ package com.simoneluconi.revive360.media
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
-import android.os.Environment
 import android.provider.MediaStore
+import com.simoneluconi.revive360.Revive360App
 import com.simoneluconi.revive360.protocol.CameraFile
 import com.simoneluconi.revive360.protocol.FileKind
+import com.simoneluconi.revive360.settings.SaveFolder
 import java.io.File
 import java.io.OutputStream
 
 /**
  * Publishes a downloaded original to the phone's shared storage, untouched (the camera's dual-fisheye
- * files are kept as they are; a stitched copy is a file of its own). Photos go to Pictures, videos to Movies,
- * RAW and anything else to Download, each in a "Revive360" folder. No storage permission needed.
+ * files are kept as they are; a stitched copy is a file of its own), in the folder the settings name
+ * ([SaveFolder]): photos and videos in Pictures and Movies or together in DCIM, RAW and anything
+ * else in Download. No storage permission needed.
  */
 object MediaSaver {
-    const val FOLDER = "Revive360"
+    /** The folder saving goes to now. */
+    fun folder(context: Context): SaveFolder = (context.applicationContext as Revive360App).settings.saveFolder.value
 
     fun publish(context: Context, file: CameraFile, source: File): Uri =
         publish(context, file.name, file.kind, mimeType(file), file.mtime, source)
@@ -28,15 +31,16 @@ object MediaSaver {
     /** As above, the content written straight into the new entry by [write] (a DNG made on the way). */
     fun publish(context: Context, name: String, kind: FileKind, mime: String, mtime: Long, write: (OutputStream) -> Unit): Uri {
         val resolver = context.contentResolver
+        val folder = folder(context)
         val (collection, directory) = when (kind) {
-            FileKind.PHOTO -> MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to Environment.DIRECTORY_PICTURES
-            FileKind.VIDEO -> MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to Environment.DIRECTORY_MOVIES
-            FileKind.RAW, FileKind.OTHER -> MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to Environment.DIRECTORY_DOWNLOADS
+            FileKind.PHOTO -> MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to folder.photos
+            FileKind.VIDEO -> MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to folder.videos
+            FileKind.RAW, FileKind.OTHER -> MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to folder.others
         }
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "$directory/$FOLDER")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, directory)
             // The camera's time, not the download's: the phone's gallery sorts by when it was shot
             if (mtime > 0) put(MediaStore.MediaColumns.DATE_MODIFIED, mtime)
             if (mtime > 0 && kind != FileKind.OTHER && kind != FileKind.RAW) {

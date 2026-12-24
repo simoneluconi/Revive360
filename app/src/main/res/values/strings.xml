@@ -5,6 +5,7 @@
     <!-- Generic -->
     <string name="back">Back</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
     <string name="action_refresh">Refresh</string>
     <string name="action_retry">Try again</string>
     <string name="camera_generic">Gear 360</string>
@@ -234,6 +235,17 @@
     <string name="settings_accent">Accent</string>
     <string name="settings_haptics">Vibration on touch</string>
     <string name="settings_support">Support</string>
+    <string name="settings_saving">Saving</string>
+    <string name="save_folder">Save to</string>
+    <string name="save_folder_separate">%1$s and %2$s</string>
+    <string name="save_folder_title">Where to save</string>
+    <string name="save_place_separate">Pictures and Movies</string>
+    <string name="save_place_dcim">DCIM</string>
+    <string name="save_folder_name">Folder name</string>
+    <string name="save_folder_where">Photos go to %1$s, videos to %2$s, RAW files to %3$s.</string>
+    <string name="save_folder_where_together">Photos and videos go to %1$s, RAW files to %2$s.</string>
+    <string name="save_folder_invalid">A folder name, without a dot first or any of / \\ : * ? \" &lt; &gt; |</string>
+    <string name="save_folder_kept">What is already saved stays where it is and still shows in the app.</string>
     <string name="settings_developer">Developer</string>
     <string name="dev_host_text">Talk to a camera server on this network (the PC simulator) instead of the camera\'s Wi-Fi.</string>
     <string name="dev_host_use">Use</string>
@@ -291,4 +303,36 @@
     <string name="pair_permission">The app needs the Bluetooth permission to find the camera.</string>
     <string name="pair_manual">Camera without Bluetooth? Enter its code</string>
     <string name="pair_find_wifi">Find the camera\'s Wi-Fi</string>
+
+    <!-- Language -->
+    <string name="settings_language">Language</string>
+    <string name="language_system">Phone\'s language</string>
+    <!-- Each language in itself, as the phone's own settings name it -->
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_french" translatable="false">Français</string>
+    <string name="language_italian" translatable="false">Italiano</string>
+    <!-- A camera video on the phone, and its 360 video -->
+    <string name="video_length">Length</string>
+    <string name="video_resolution">Resolution</string>
+    <string name="video_play">Play</string>
+    <string name="video_play_360">Play the 360° video</string>
+    <string name="video_not_dual">Not a dual-fisheye video from the camera: there is nothing to join.</string>
+    <string name="video_convert_title">360° video</string>
+    <string name="video_convert_info">Joins the two lenses into one 360° video that the phone\'s players, YouTube and Facebook show as a sphere. The original stays as it is.</string>
+    <string name="video_quality_light">Small file</string>
+    <string name="video_quality_light_hint">To send or share, sharp enough on a phone</string>
+    <string name="video_quality_balanced">Balanced</string>
+    <string name="video_quality_balanced_hint">4K, good for most uses</string>
+    <string name="video_quality_best">Best quality</string>
+    <string name="video_quality_best_hint">Full camera resolution, the biggest file</string>
+    <string name="video_estimate_note">Sizes are estimates: busy, moving scenes come out a little bigger.</string>
+    <string name="video_convert">Make 360° video</string>
+    <string name="video_convert_again">Make it again</string>
+    <string name="video_running">Joining the two lenses… %1$d%%</string>
+    <string name="video_starting">Starting…</string>
+    <string name="video_time_left">About %1$s left</string>
+    <string name="video_saved">%1$s saved in the %2$s folder</string>
+    <string name="video_again_replaces">Making it again replaces it.</string>
+    <string name="video_failed">The 360° video was not made: %1$s</string>
+    <string name="video_other_running">Another video is being converted: one at a time.</string>
 </resources>

@@ -38,6 +38,7 @@ object AppIcons {
         circle(15.5f, 9f, 1.2f),
     )
     val Raw = icon("M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z", "M8 9v6M8 9h2.5a1.5 1.5 0 0 1 0 3H8M10.5 12l1.5 3", "M15 9v6")
+    val Play = icon("M8 5.5v13l10.5-6.5z")
     val Video = icon("M4 7h11a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z", "M16 10.5l5-3v9l-5-3")
     val File = icon("M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z", "M14 3v5h5")
     val Gallery = icon(
@@ -72,6 +73,7 @@ object AppIcons {
     val Warning = icon("M12 3.5L21.5 20h-19z", "M12 10v4.5", circle(12f, 17.2f, 0.4f))
     val Key = icon(circle(8f, 15f, 4f), "M11 12l8.5-8.5", "M16 7l2 2", "M18.5 4.5l1.5 1.5")
     val Tool = icon("M14.5 6.5a4 4 0 0 0 5 5l-8 8a2.1 2.1 0 0 1-3-3z", "M14.5 6.5L17 4l3 3-2.5 2.5")
+    val Folder = icon("M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z")
     val Copy = icon("M10 9h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z", "M5 15V5a1 1 0 0 1 1-1h10")
 
     private fun circle(cx: Float, cy: Float, r: Float) =
