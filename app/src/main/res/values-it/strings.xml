@@ -77,11 +77,25 @@
     <string name="power_off_done">La fotocamera si sta spegnendo</string>
     <string name="connection_wifi">Wi-Fi %1$s GHz · canale %2$d · %3$d Mbit/s</string>
     <string name="liveview_title">Anteprima dal vivo</string>
+    <string name="liveview_short">Live</string>
     <string name="liveview_connecting">Avvio del flusso della fotocamera…</string>
     <string name="liveview_failed">L\'anteprima si è interrotta: %1$s</string>
     <string name="liveview_info">%1$d×%2$d · %3$d fps</string>
-    <string name="liveview_hint">Le due lenti come le vede la fotocamera. Per scattare o registrare la fotocamera chiude l\'anteprima.</string>
+    <string name="liveview_hint">Le due lenti come le vede la fotocamera. Per scattare o registrare la fotocamera chiude l\'anteprima, che poi torna.</string>
+    <string name="liveview_hint_sphere">Le due lenti unite sul telefono mentre arrivano: trascina per guardarti intorno, pizzica per lo zoom, doppio tocco per tornare indietro. Fotocamera capovolta (sul soffitto, un bastone tenuto in basso)? L\'ultimo pulsante raddrizza l\'immagine. Per scattare o registrare la fotocamera chiude l\'anteprima, che poi torna.</string>
+    <string name="liveview_upside_down">Fotocamera capovolta</string>
+    <string name="liveview_look_natural">Naturale</string>
+    <string name="liveview_look_classic">Classica</string>
+    <string name="liveview_look_natural_hint">Naturale: una vista ampia; le linee verticali restano dritte e i lati quasi non si allungano.</string>
+    <string name="liveview_look_classic_hint">Classica: come una normale fotocamera; ogni linea dritta resta dritta, ma su uno schermo largo i lati si allungano.</string>
+    <string name="liveview_look_planet_hint">Pianetino: guardando dritto in basso, tutta la scena avvolta intorno alla fotocamera. Meglio su un treppiede, lontano dagli oggetti: ciò che è vicino mostra la giunzione tra le lenti.</string>
+    <string name="liveview_lenses">Due lenti</string>
     <string name="liveview_hint_full">Tocca l\'immagine per lo schermo intero.</string>
+    <string name="liveview_shooting">Scatto in corso; l\'anteprima torna subito dopo…</string>
+    <string name="liveview_record_starting">Chiusura dell\'anteprima e avvio della registrazione…</string>
+    <string name="liveview_recording">L\'anteprima è spenta durante la registrazione; torna quando la fermi.</string>
+    <string name="liveview_recording_short">Registrazione</string>
+    <string name="liveview_shot_stuck">La fotocamera non ha finito la foto. Riaprire ora l\'anteprima potrebbe bloccarla: riavviala prima.</string>
     <string name="value_never">Mai</string>
     <string name="setting_ev">Esposizione</string>
     <string name="setting_iso_limit">Limite ISO</string>
@@ -119,6 +133,7 @@
     <string name="record_stop">Ferma registrazione</string>
     <string name="record_hint">Tocca per registrare</string>
     <string name="record_hint_timelapse">Tocca per avviare il time-lapse</string>
+    <string name="record_hint_looping">Tocca per avviare il loop</string>
     <string name="record_running">Registrazione · %1$s · tocca per fermare</string>
     <string name="record_saving">Salvataggio del video…</string>
     <string name="record_done">Salvato: %1$s</string>
@@ -269,6 +284,8 @@
     <string name="pano_first_view">Vista iniziale</string>
     <string name="pano_first_view_done">La foto 360° si aprirà guardando qui</string>
     <string name="pano_reset">Annulla modifiche</string>
+    <string name="pano_levelled_upside_down">La fotocamera era capovolta: la foto viene raddrizzata.</string>
+    <string name="pano_levelled_tilted">La fotocamera era inclinata di %1$s: la foto viene riportata a un orizzonte dritto.</string>
     <string name="pano_format">Formato</string>
     <string name="pano_kind_360">Foto 360°</string>
     <string name="pano_kind_flat">Foto normale</string>
@@ -289,4 +306,32 @@
     <string name="pair_permission">Per trovare la fotocamera l\'app ha bisogno del permesso Bluetooth.</string>
     <string name="pair_manual">Fotocamera senza Bluetooth? Inserisci il codice</string>
     <string name="pair_find_wifi">Cerca il Wi-Fi della fotocamera</string>
+
+    <!-- A camera video on the phone, and its 360 video -->
+    <string name="video_length">Durata</string>
+    <string name="video_resolution">Risoluzione</string>
+    <string name="video_play">Riproduci</string>
+    <string name="video_play_360">Riproduci il video 360°</string>
+    <string name="video_not_dual">Non è un video dual-fisheye della fotocamera: non c\'è niente da unire.</string>
+    <string name="video_convert_title">Video 360°</string>
+    <string name="video_convert_info">Unisce le due lenti in un video 360° che i lettori del telefono, YouTube e Facebook mostrano come una sfera. L\'originale resta com\'è.</string>
+    <string name="video_quality_light">File leggero</string>
+    <string name="video_quality_light_hint">Da inviare o condividere, nitido su un telefono</string>
+    <string name="video_quality_balanced">Bilanciata</string>
+    <string name="video_quality_balanced_hint">4K, va bene quasi sempre</string>
+    <string name="video_quality_best">Qualità massima</string>
+    <string name="video_quality_best_hint">Piena risoluzione della fotocamera, il file più grande</string>
+    <string name="video_level">Raddrizza l\'orizzonte</string>
+    <string name="video_level_upside_down">La fotocamera era capovolta, %1$s fuori asse: il video viene raddrizzato.</string>
+    <string name="video_level_tilted">La fotocamera era inclinata di %1$s: il video viene riportato a un orizzonte dritto.</string>
+    <string name="video_estimate_note">Le dimensioni sono stime: le scene ricche e in movimento vengono un po\' più grandi.</string>
+    <string name="video_convert">Crea video 360°</string>
+    <string name="video_convert_again">Crealo di nuovo</string>
+    <string name="video_running">Unione delle due lenti… %1$d%%</string>
+    <string name="video_starting">Avvio…</string>
+    <string name="video_time_left">Circa %1$s rimanenti</string>
+    <string name="video_saved">%1$s salvato nella cartella %2$s</string>
+    <string name="video_again_replaces">Crearlo di nuovo lo sostituisce.</string>
+    <string name="video_failed">Il video 360° non è stato creato: %1$s</string>
+    <string name="video_other_running">Un altro video è in conversione: uno alla volta.</string>
 </resources>

@@ -7,6 +7,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.simoneluconi.revive360.link.CameraController
 import com.simoneluconi.revive360.media.SavedFiles
 import com.simoneluconi.revive360.media.ThumbCache
+import com.simoneluconi.revive360.media.VideoConversions
 import com.simoneluconi.revive360.settings.AppSettings
 import com.simoneluconi.revive360.settings.CameraStore
 
@@ -17,6 +18,8 @@ class Revive360App : Application() {
         private set
     lateinit var controller: CameraController
         private set
+    lateinit var conversions: VideoConversions
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -25,6 +28,7 @@ class Revive360App : Application() {
         settings = AppSettings(this)
         store = CameraStore(this)
         controller = CameraController(this, store, settings, ThumbCache(this), SavedFiles(this))
+        conversions = VideoConversions(this)
         // On the camera's Wi-Fi while the app is on screen, off it shortly after (battery, and the
         // phone's own Wi-Fi comes back)
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
