@@ -16,6 +16,7 @@ import android.view.Surface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -58,7 +59,10 @@ import com.simoneluconi.revive360.protocol.CaptureMode
 import com.simoneluconi.revive360.protocol.LiveStream
 import com.simoneluconi.revive360.protocol.SettingIds
 import com.simoneluconi.revive360.protocol.ShootingModes
+import com.simoneluconi.revive360.settings.LiveLook
 import com.simoneluconi.revive360.stitch.DualFisheye
+import com.simoneluconi.revive360.stitch.Projection
+import com.simoneluconi.revive360.stitch.ViewState
 import com.simoneluconi.revive360.ui.theme.LocalAppColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -105,7 +109,10 @@ fun LiveViewScreen() {
     val handled = remember { intArrayOf(0) }
     var full by rememberSaveable { mutableStateOf(false) }
     // Stitched into a sphere to look around, or both lenses as they come; the app keeps the choice
-    val sphere by nav.app.settings.liveSphere.collectAsStateWithLifecycle()
+    val look by nav.app.settings.liveLook.collectAsStateWithLifecycle()
+    val sphere = look != LiveLook.LENSES
+    // The look the picture was last turned to (update runs at every recomposition)
+    val shownLook = remember { arrayOfNulls<LiveLook>(1) }
     val model = remember { DualFisheye() }
 
     fun startSession(target: PanoramaView, texture: SurfaceTexture) {
@@ -254,9 +261,15 @@ fun LiveViewScreen() {
     ScreenScaffold(title = stringResource(R.string.liveview_title), scroll = false, bare = full) {
         val ratio = size?.let { (w, h) -> w.toFloat() / h } ?: 2f
         if (!full) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
-                Chip(stringResource(R.string.liveview_sphere), selected = sphere) { nav.app.settings.setLiveSphere(true) }
-                Chip(stringResource(R.string.liveview_lenses), selected = !sphere) { nav.app.settings.setLiveSphere(false) }
+            // On a narrow screen the last ones go to a second line
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                for (option in LiveLook.entries) {
+                    Chip(stringResource(option.label), selected = look == option) { nav.app.settings.setLiveLook(option) }
+                }
             }
         }
         // Under the picture, or over it at the bottom in full screen
@@ -291,7 +304,8 @@ fun LiveViewScreen() {
             AndroidView(
                 factory = { context ->
                     PanoramaView(context, model).apply {
-                        this.sphere = sphere
+                        showLook(look)
+                        shownLook[0] = look
                         onTap = { if (shot == Shot.NONE) full = !full }
                         // Leaving the screen: the decoder must be off the surface before it goes
                         onGone = { session.stop() }
@@ -304,7 +318,10 @@ fun LiveViewScreen() {
                     }
                 },
                 update = { view ->
-                    view.sphere = sphere
+                    if (shownLook[0] != look) {
+                        view.showLook(look)
+                        shownLook[0] = look
+                    }
                     // A retry: a new session on the same surface
                     val texture = view.liveTexture
                     if (attempt > handled[0] && shot == Shot.NONE && !session.running && texture != null) {
@@ -356,10 +373,53 @@ fun LiveViewScreen() {
         }
         Label(stringResource(R.string.liveview_hint_full), Modifier.fillMaxWidth(), size = 13.sp, color = colors.text2,
             align = TextAlign.Center)
+        if (sphere) {
+            Label(stringResource(look.hint), Modifier.fillMaxWidth(), size = 13.sp, color = colors.text2, align = TextAlign.Center)
+        }
         Label(stringResource(if (sphere) R.string.liveview_hint_sphere else R.string.liveview_hint), Modifier.fillMaxWidth(), size = 13.sp, color = colors.text2,
             align = TextAlign.Center)
     }
 }
+
+private val LiveLook.label: Int
+    get() = when (this) {
+        LiveLook.NATURAL -> R.string.liveview_look_natural
+        LiveLook.CLASSIC -> R.string.liveview_look_classic
+        LiveLook.PLANET -> R.string.pano_mode_planet
+        LiveLook.LENSES -> R.string.liveview_lenses
+    }
+
+private val LiveLook.hint: Int
+    get() = when (this) {
+        LiveLook.NATURAL -> R.string.liveview_look_natural_hint
+        LiveLook.CLASSIC -> R.string.liveview_look_classic_hint
+        LiveLook.PLANET -> R.string.liveview_look_planet_hint
+        LiveLook.LENSES -> R.string.liveview_hint
+    }
+
+/**
+ * Turns the picture to [look]: the lens and its first view, which a double tap comes back to. The
+ * way it faces is kept from one sphere look to the next.
+ */
+private fun PanoramaView.showLook(look: LiveLook) {
+    sphere = look != LiveLook.LENSES
+    val first = when (look) {
+        LiveLook.NATURAL, LiveLook.LENSES -> ViewState(projection = Projection.PANNINI, fov = NATURAL_FOV)
+        LiveLook.CLASSIC -> ViewState(projection = Projection.RECTILINEAR, fov = CLASSIC_FOV)
+        // Straight down (positive pitch looks down) through a wide stereographic lens
+        LiveLook.PLANET -> ViewState(projection = Projection.STEREOGRAPHIC, pitch = PI_2, fov = PLANET_FOV)
+    }
+    home = first
+    setView(first.copy(yaw = view.yaw))
+}
+
+/** Across the longer side of the screen, degrees (see [PanoramaView]): wide, its sides barely stretched */
+private const val NATURAL_FOV = 110f
+/** An ordinary camera's: wider would stretch the sides */
+private const val CLASSIC_FOV = 90f
+/** The photo viewer's little planet */
+private const val PLANET_FOV = 260f
+private const val PI_2 = (Math.PI / 2).toFloat()
 
 /** The shutter and the record button under the picture; while recording, the stop button alone. */
 @Composable
