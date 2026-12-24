@@ -79,11 +79,17 @@
     <string name="power_off_done">The camera is switching off</string>
     <string name="connection_wifi">Wi-Fi %1$s GHz · channel %2$d · %3$d Mbit/s</string>
     <string name="liveview_title">Live view</string>
+    <string name="liveview_short">Live</string>
     <string name="liveview_connecting">Starting the camera\'s stream…</string>
     <string name="liveview_failed">The live view stopped: %1$s</string>
     <string name="liveview_info">%1$d×%2$d · %3$d fps</string>
-    <string name="liveview_hint">Both lenses as the camera sees them. The camera closes the live view to take a shot or record.</string>
+    <string name="liveview_hint">Both lenses as the camera sees them. The camera closes the live view to take a shot or record, and it comes back after.</string>
     <string name="liveview_hint_full">Tap the picture for full screen.</string>
+    <string name="liveview_shooting">Taking the picture; the live view comes back after it…</string>
+    <string name="liveview_record_starting">Closing the live view and starting the recording…</string>
+    <string name="liveview_recording">The live view is off while the camera records; it comes back when you stop.</string>
+    <string name="liveview_recording_short">Recording</string>
+    <string name="liveview_shot_stuck">The camera did not finish the picture. Opening the live view now could lock the camera up: restart it first.</string>
     <string name="value_never">Never</string>
     <string name="setting_ev">Exposure</string>
     <string name="setting_iso_limit">ISO limit</string>
@@ -121,6 +127,7 @@
     <string name="record_stop">Stop recording</string>
     <string name="record_hint">Tap to start recording</string>
     <string name="record_hint_timelapse">Tap to start the time-lapse</string>
+    <string name="record_hint_looping">Tap to start the loop</string>
     <string name="record_running">Recording · %1$s · tap to stop</string>
     <string name="record_saving">Saving the video…</string>
     <string name="record_done">Saved: %1$s</string>
