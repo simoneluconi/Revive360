@@ -84,6 +84,9 @@
     <string name="liveview_failed">The live view stopped: %1$s</string>
     <string name="liveview_info">%1$d×%2$d · %3$d fps</string>
     <string name="liveview_hint">Both lenses as the camera sees them. The camera closes the live view to take a shot or record, and it comes back after.</string>
+    <string name="liveview_hint_sphere">Both lenses joined on the phone as they stream: drag to look around, pinch to zoom, double tap to face the front lens. The camera closes the live view to take a shot or record, and it comes back after.</string>
+    <string name="liveview_sphere">360°</string>
+    <string name="liveview_lenses">Two lenses</string>
     <string name="liveview_hint_full">Tap the picture for full screen.</string>
     <string name="liveview_shooting">Taking the picture; the live view comes back after it…</string>
     <string name="liveview_record_starting">Closing the live view and starting the recording…</string>

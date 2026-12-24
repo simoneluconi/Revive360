@@ -13,7 +13,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import android.view.Surface
-import android.view.TextureView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +56,7 @@ import com.simoneluconi.revive360.protocol.CaptureMode
 import com.simoneluconi.revive360.protocol.LiveStream
 import com.simoneluconi.revive360.protocol.SettingIds
 import com.simoneluconi.revive360.protocol.ShootingModes
+import com.simoneluconi.revive360.stitch.DualFisheye
 import com.simoneluconi.revive360.ui.theme.LocalAppColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -103,6 +103,21 @@ fun LiveViewScreen() {
     val handled = remember { intArrayOf(0) }
     var full by rememberSaveable { mutableStateOf(false) }
     val view = LocalView.current
+    // Stitched into a sphere to look around, or both lenses as they come; the app keeps the choice
+    val sphere by nav.app.settings.liveSphere.collectAsStateWithLifecycle()
+    val model = remember { DualFisheye() }
+
+    fun startSession(target: PanoramaView, texture: SurfaceTexture) {
+        session.start(
+            Surface(texture),
+            onSize = { w, h ->
+                size = w to h
+                target.liveSide = h
+            },
+            onFrame = { frames = it },
+            onError = { error = it },
+        )
+    }
 
     DisposableEffect(Unit) { onDispose { session.stop() } }
     BackHandler(enabled = full) { full = false }
@@ -241,54 +256,47 @@ fun LiveViewScreen() {
     // stream) survive the switch
     ScreenScaffold(title = stringResource(R.string.liveview_title), scroll = false, bare = full) {
         val ratio = size?.let { (w, h) -> w.toFloat() / h } ?: 2f
+        if (!full) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+                Chip(stringResource(R.string.liveview_sphere), selected = sphere) { nav.app.settings.setLiveSphere(true) }
+                Chip(stringResource(R.string.liveview_lenses), selected = !sphere) { nav.app.settings.setLiveSphere(false) }
+            }
+        }
         Box(
             (if (full) Modifier.fillMaxSize().background(Color.Black) else Modifier.fillMaxWidth())
                 .pointerInput(Unit) { detectTapGestures { if (shot == Shot.NONE) full = !full } },
             contentAlignment = Alignment.Center,
         ) {
           Box(
-            Modifier.aspectRatio(ratio).clip(RoundedCornerShape(if (full) 0.dp else 20.dp)).background(colors.surface2),
+            // Full screen, the sphere takes all of it: there is no frame to keep, only a view
+            (if (full && sphere) Modifier.fillMaxSize() else Modifier.aspectRatio(ratio))
+                .clip(RoundedCornerShape(if (full) 0.dp else 20.dp)).background(colors.surface2),
             contentAlignment = Alignment.Center,
           ) {
             AndroidView(
                 factory = { context ->
-                    TextureView(context).apply {
-                        surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                            override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
-                                // During a recording the live view opens after it (update below)
-                                if (shot != Shot.NONE) return
-                                session.start(
-                                    Surface(texture),
-                                    onSize = { w, h -> size = w to h },
-                                    onFrame = { frames = it },
-                                    onError = { error = it },
-                                )
-                            }
-
-                            override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) {}
-
-                            override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
-                                // The decoder must be off the surface before it goes
-                                session.stop()
-                                return true
-                            }
-
-                            override fun onSurfaceTextureUpdated(texture: SurfaceTexture) {}
+                    PanoramaView(context, model).apply {
+                        this.sphere = sphere
+                        onTap = { if (shot == Shot.NONE) full = !full }
+                        // Leaving the screen: the decoder must be off the surface before it goes
+                        onGone = { session.stop() }
+                        startLive { texture ->
+                            // During a recording the live view opens after it (update below)
+                            if (shot != Shot.NONE) return@startLive
+                            session.stop()
+                            startSession(this, texture)
                         }
                     }
                 },
                 update = { view ->
+                    view.sphere = sphere
                     // A retry: a new session on the same surface
-                    if (attempt > handled[0] && shot == Shot.NONE && !session.running && view.isAvailable) {
+                    val texture = view.liveTexture
+                    if (attempt > handled[0] && shot == Shot.NONE && !session.running && texture != null) {
                         handled[0] = attempt
                         error = null
                         shotError = false
-                        session.start(
-                            Surface(view.surfaceTexture),
-                            onSize = { w, h -> size = w to h },
-                            onFrame = { frames = it },
-                            onError = { error = it },
-                        )
+                        startSession(view, texture)
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -345,7 +353,7 @@ fun LiveViewScreen() {
         }
         Label(stringResource(R.string.liveview_hint_full), Modifier.fillMaxWidth(), size = 13.sp, color = colors.text2,
             align = TextAlign.Center)
-        Label(stringResource(R.string.liveview_hint), Modifier.fillMaxWidth(), size = 13.sp, color = colors.text2,
+        Label(stringResource(if (sphere) R.string.liveview_hint_sphere else R.string.liveview_hint), Modifier.fillMaxWidth(), size = 13.sp, color = colors.text2,
             align = TextAlign.Center)
     }
 }

@@ -32,6 +32,10 @@ class AppSettings(context: Context) {
     private val _haptics = MutableStateFlow(prefs.getBoolean(HAPTICS, true))
     val haptics: StateFlow<Boolean> = _haptics.asStateFlow()
 
+    private val _liveSphere = MutableStateFlow(prefs.getBoolean(LIVE_SPHERE, true))
+    /** The live view stitched into a sphere to look around (true), or both lenses as they come. */
+    val liveSphere: StateFlow<Boolean> = _liveSphere.asStateFlow()
+
     private val _devHost = MutableStateFlow(prefs.getString(DEV_HOST, null))
     /**
      * Debug builds only: "host:port" of a camera server reached over the phone's normal network
@@ -54,6 +58,11 @@ class AppSettings(context: Context) {
         prefs.edit { putBoolean(HAPTICS, on) }
     }
 
+    fun setLiveSphere(on: Boolean) {
+        _liveSphere.value = on
+        prefs.edit { putBoolean(LIVE_SPHERE, on) }
+    }
+
     fun setDevHost(host: String?) {
         val value = host?.trim()?.takeIf { it.isNotEmpty() }
         _devHost.value = value
@@ -64,6 +73,7 @@ class AppSettings(context: Context) {
         const val THEME = "theme"
         const val ACCENT = "accent"
         const val HAPTICS = "haptics"
+        const val LIVE_SPHERE = "live_sphere"
         const val DEV_HOST = "dev_host"
 
         inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =

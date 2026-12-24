@@ -82,6 +82,9 @@
     <string name="liveview_failed">L\'anteprima si è interrotta: %1$s</string>
     <string name="liveview_info">%1$d×%2$d · %3$d fps</string>
     <string name="liveview_hint">Le due lenti come le vede la fotocamera. Per scattare o registrare la fotocamera chiude l\'anteprima, che poi torna.</string>
+    <string name="liveview_hint_sphere">Le due lenti unite sul telefono mentre arrivano: trascina per guardarti intorno, pizzica per lo zoom, doppio tocco per tornare alla lente anteriore. Per scattare o registrare la fotocamera chiude l\'anteprima, che poi torna.</string>
+    <string name="liveview_sphere">360°</string>
+    <string name="liveview_lenses">Due lenti</string>
     <string name="liveview_hint_full">Tocca l\'immagine per lo schermo intero.</string>
     <string name="liveview_shooting">Scatto in corso; l\'anteprima torna subito dopo…</string>
     <string name="liveview_record_starting">Chiusura dell\'anteprima e avvio della registrazione…</string>
