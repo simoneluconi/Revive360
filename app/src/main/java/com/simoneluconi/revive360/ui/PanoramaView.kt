@@ -202,6 +202,8 @@ class PanoramaView(context: Context, private val model: DualFisheye) : GLSurface
         val fov = when (v.projection) {
             Projection.RECTILINEAR -> 2 * atan(tan(Math.toRadians(v.fov / 2.0)) * shrink)
             Projection.STEREOGRAPHIC -> 4 * atan(tan(Math.toRadians(v.fov / 4.0)) * shrink)
+            // Across, Pannini spans 2 tan(fov / 4) each side
+            Projection.PANNINI -> 2 * atan(2 * tan(Math.toRadians(v.fov / 4.0)) * shrink)
         }
         return v.copy(fov = Math.toDegrees(fov).toFloat())
     }
@@ -268,6 +270,7 @@ class PanoramaView(context: Context, private val model: DualFisheye) : GLSurface
         fun fovRange(projection: Projection): Pair<Float, Float> = when (projection) {
             Projection.RECTILINEAR -> 20f to 120f
             Projection.STEREOGRAPHIC -> 60f to 320f
+            Projection.PANNINI -> 20f to 150f
         }
     }
 }

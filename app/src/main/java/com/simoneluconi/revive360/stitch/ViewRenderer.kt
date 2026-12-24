@@ -13,6 +13,13 @@ enum class Projection {
     RECTILINEAR,
     /** Stereographic: looking down it is the "little planet", looking up the "tunnel". */
     STEREOGRAPHIC,
+
+    /**
+     * Pannini (d = 1): a flat view that keeps vertical lines straight and stretches its sides far
+     * less than a rectilinear one (x 1.17 at 45 degrees across instead of x 2), at the cost of a
+     * slight bend in horizontal lines away from the centre. For wide views.
+     */
+    PANNINI,
 }
 
 /**
@@ -36,6 +43,8 @@ data class ViewState(
     fun scale(): Float = when (projection) {
         Projection.RECTILINEAR -> tan(Math.toRadians(fov / 2.0)).toFloat()
         Projection.STEREOGRAPHIC -> tan(Math.toRadians(fov / 4.0)).toFloat()
+        // Rectilinear up and down the centre
+        Projection.PANNINI -> tan(Math.toRadians(fov / 2.0)).toFloat()
     }
 
     override fun equals(other: Any?): Boolean = other is ViewState && yaw == other.yaw && pitch == other.pitch &&
@@ -179,6 +188,9 @@ vec3 viewRay() {
     if (uProjection == 1) {
         float q = dot(p, p);
         r = vec3(2.0 * p, 1.0 - q) / (1.0 + q);
+    } else if (uProjection == 2) {
+        // Pannini, d = 1: x = 2 tan(lon / 2), y = tan(lat) (1 + x^2 / 4)
+        r = normalize(vec3(p, 1.0 - p.x * p.x * 0.25));
     } else {
         r = normalize(vec3(p, 1.0));
     }
