@@ -44,6 +44,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
@@ -117,6 +119,7 @@ class CameraController(
     private val context: Context,
     private val store: CameraStore,
     private val settings: AppSettings,
+    private val radios: Radios,
     val thumbs: ThumbCache,
     val saved: SavedFiles,
 ) {
@@ -179,6 +182,18 @@ class CameraController(
     /** [TransferService] runs (see [transfersChanged]) */
     private var transferService = false
     private val originals = Mutex()
+
+    init {
+        // Bluetooth or Wi-Fi switched back on: a link that could not start starts over
+        scope.launch { radios.bluetooth.drop(1).filter { it }.collect { radioBack("Bluetooth") } }
+        scope.launch { radios.wifi.drop(1).filter { it }.collect { radioBack("Wi-Fi") } }
+    }
+
+    private fun radioBack(name: String) {
+        if (!foreground || session != null || _state.value == LinkState.Handshake) return
+        EventLog.log("$name is on: connecting again")
+        connect()
+    }
 
     /** The connected camera's identity, for cache keys. */
     private val cameraKey: String get() = (state.value as? LinkState.Connected)?.info?.mac ?: store.camera.value?.mac ?: "camera"
@@ -254,6 +269,10 @@ class CameraController(
      * name. Failing here is no failure to connect: the Wi-Fi may be on anyway (wifi=on).
      */
     private suspend fun wakeWifi(camera: PairedCamera) {
+        if (!radios.bluetooth.value) {
+            EventLog.log("Bluetooth is off: the camera's Wi-Fi can't be woken")
+            return
+        }
         val address = camera.bluetooth ?: findBluetooth(camera) ?: return
         repeat(WAKE_ATTEMPTS) { attempt ->
             try {
