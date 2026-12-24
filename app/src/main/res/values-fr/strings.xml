@@ -77,10 +77,16 @@
     <string name="power_off_done">La caméra s\'éteint</string>
     <string name="connection_wifi">Wi-Fi %1$s GHz · canal %2$d · %3$d Mbit/s</string>
     <string name="liveview_title">Vue en direct</string>
+    <string name="liveview_short">Direct</string>
     <string name="liveview_connecting">Démarrage du flux de la caméra…</string>
     <string name="liveview_failed">La vue en direct s\'est arrêtée : %1$s</string>
     <string name="liveview_info">%1$d×%2$d · %3$d i/s</string>
-    <string name="liveview_hint">Les deux objectifs tels que la caméra les voit. La caméra ferme la vue en direct pour prendre une photo ou filmer.</string>
+    <string name="liveview_hint">Les deux objectifs tels que la caméra les voit. La caméra ferme la vue en direct pour prendre une photo ou filmer, puis la rouvre.</string>
+    <string name="liveview_shooting">Prise de la photo ; la vue en direct revient ensuite…</string>
+    <string name="liveview_record_starting">Fermeture de la vue en direct et début de l\'enregistrement…</string>
+    <string name="liveview_recording">La vue en direct est coupée pendant l\'enregistrement ; elle revient quand vous l\'arrêtez.</string>
+    <string name="liveview_recording_short">Enregistrement</string>
+    <string name="liveview_shot_stuck">La caméra n\'a pas terminé la photo. Rouvrir la vue en direct maintenant pourrait la bloquer : redémarrez-la d\'abord.</string>
     <string name="liveview_hint_full">Touchez l\'image pour passer en plein écran.</string>
     <string name="value_never">Jamais</string>
     <string name="setting_ev">Exposition</string>
@@ -119,6 +125,7 @@
     <string name="record_stop">Arrêter l\'enregistrement</string>
     <string name="record_hint">Touchez pour lancer l\'enregistrement</string>
     <string name="record_hint_timelapse">Touchez pour lancer le time-lapse</string>
+    <string name="record_hint_looping">Touchez pour lancer la boucle</string>
     <string name="record_running">Enregistrement · %1$s · touchez pour arrêter</string>
     <string name="record_saving">Enregistrement de la vidéo…</string>
     <string name="record_done">Enregistrée : %1$s</string>
@@ -137,6 +144,10 @@
     <!-- Permissions -->
     <string name="permission_missing">Il manque des autorisations à l\'appli : sans elles, elle ne peut ni réveiller la caméra en Bluetooth ni rejoindre son Wi-Fi.</string>
     <string name="permission_grant">Autoriser</string>
+    <string name="bluetooth_off">Le Bluetooth est coupé : l\'appli ne peut ni allumer le Wi-Fi de la caméra ni trouver une caméra.</string>
+    <string name="bluetooth_turn_on">Activer le Bluetooth</string>
+    <string name="wifi_off">Le Wi-Fi est coupé : l\'appli ne peut pas rejoindre le réseau de la caméra.</string>
+    <string name="wifi_turn_on">Activer le Wi-Fi</string>
 
     <!-- Transfers (foreground service) -->
     <string name="transfer_channel">Transferts</string>
@@ -293,4 +304,29 @@
     <!-- Language -->
     <string name="settings_language">Langue</string>
     <string name="language_system">Langue du téléphone</string>
+
+    <!-- A camera video on the phone, and its 360 video -->
+    <string name="video_length">Durée</string>
+    <string name="video_resolution">Résolution</string>
+    <string name="video_play">Lire</string>
+    <string name="video_play_360">Lire la vidéo 360°</string>
+    <string name="video_not_dual">Ce n\'est pas une vidéo double fisheye de la caméra : il n\'y a rien à assembler.</string>
+    <string name="video_convert_title">Vidéo 360°</string>
+    <string name="video_convert_info">Assemble les deux objectifs en une vidéo 360° que les lecteurs du téléphone, YouTube et Facebook affichent en sphère. L\'original reste tel quel.</string>
+    <string name="video_quality_light">Fichier léger</string>
+    <string name="video_quality_light_hint">Pour envoyer ou partager, net sur un téléphone</string>
+    <string name="video_quality_balanced">Équilibrée</string>
+    <string name="video_quality_balanced_hint">4K, convient presque toujours</string>
+    <string name="video_quality_best">Qualité maximale</string>
+    <string name="video_quality_best_hint">Pleine résolution de la caméra, le plus gros fichier</string>
+    <string name="video_estimate_note">Les tailles sont des estimations : les scènes chargées et en mouvement pèsent un peu plus.</string>
+    <string name="video_convert">Créer la vidéo 360°</string>
+    <string name="video_convert_again">La refaire</string>
+    <string name="video_running">Assemblage des deux objectifs… %1$d %%</string>
+    <string name="video_starting">Démarrage…</string>
+    <string name="video_time_left">Environ %1$s restantes</string>
+    <string name="video_saved">%1$s enregistrée dans le dossier %2$s</string>
+    <string name="video_again_replaces">La refaire remplace celle-ci.</string>
+    <string name="video_failed">La vidéo 360° n\'a pas été créée : %1$s</string>
+    <string name="video_other_running">Une autre vidéo est en cours de conversion : une à la fois.</string>
 </resources>
