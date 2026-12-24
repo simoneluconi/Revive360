@@ -17,6 +17,7 @@ import com.simoneluconi.revive360.stitch.ViewRenderer
 import com.simoneluconi.revive360.stitch.ViewState
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
+import kotlin.math.atan
 import kotlin.math.tan
 
 /**
@@ -178,7 +179,7 @@ class PanoramaView(context: Context, private val model: DualFisheye) : GLSurface
                 preview.recycle()
             }
         }
-        renderer.drawLenses(current, gains, width, height, view)
+        renderer.drawLenses(current, gains, width, height, liveView(view, width, height))
     }
 
     override fun onDetachedFromWindow() {
@@ -188,6 +189,21 @@ class PanoramaView(context: Context, private val model: DualFisheye) : GLSurface
         liveTexture = null
         queueEvent { releaseLive() }
         super.onDetachedFromWindow()
+    }
+
+    /**
+     * Live: [v] with its field of view across the longer side of the screen rather than its height.
+     * A wide screen would otherwise span far more than the field of view across, and a flat view that
+     * wide stretches its sides out like a fisheye; this way landscape shows what portrait shows, turned.
+     */
+    private fun liveView(v: ViewState, width: Int, height: Int): ViewState {
+        if (width <= height || height <= 0) return v
+        val shrink = height.toDouble() / width
+        val fov = when (v.projection) {
+            Projection.RECTILINEAR -> 2 * atan(tan(Math.toRadians(v.fov / 2.0)) * shrink)
+            Projection.STEREOGRAPHIC -> 4 * atan(tan(Math.toRadians(v.fov / 4.0)) * shrink)
+        }
+        return v.copy(fov = Math.toDegrees(fov).toFloat())
     }
 
     fun setView(state: ViewState) {
@@ -216,7 +232,8 @@ class PanoramaView(context: Context, private val model: DualFisheye) : GLSurface
             if (!lookable) return false
             // The picture follows the finger: one screen height turns by about the field of view
             val v = view
-            val perPixel = 2f * tan(Math.toRadians(minOf(v.fov, 120f) / 2.0).toFloat()) / height.coerceAtLeast(1)
+            val shown = if (liveWanted != null) liveView(v, width, height) else v
+            val perPixel = 2f * tan(Math.toRadians(minOf(shown.fov, 120f) / 2.0).toFloat()) / height.coerceAtLeast(1)
             val maxPitch = if (v.projection == Projection.STEREOGRAPHIC) HALF_PI else MAX_PITCH
             setView(v.copy(yaw = v.yaw + dx * perPixel, pitch = (v.pitch + dy * perPixel).coerceIn(-maxPitch, maxPitch)))
             return true
