@@ -77,11 +77,17 @@
     <string name="power_off_done">La fotocamera si sta spegnendo</string>
     <string name="connection_wifi">Wi-Fi %1$s GHz · canale %2$d · %3$d Mbit/s</string>
     <string name="liveview_title">Anteprima dal vivo</string>
+    <string name="liveview_short">Live</string>
     <string name="liveview_connecting">Avvio del flusso della fotocamera…</string>
     <string name="liveview_failed">L\'anteprima si è interrotta: %1$s</string>
     <string name="liveview_info">%1$d×%2$d · %3$d fps</string>
-    <string name="liveview_hint">Le due lenti come le vede la fotocamera. Per scattare o registrare la fotocamera chiude l\'anteprima.</string>
+    <string name="liveview_hint">Le due lenti come le vede la fotocamera. Per scattare o registrare la fotocamera chiude l\'anteprima, che poi torna.</string>
     <string name="liveview_hint_full">Tocca l\'immagine per lo schermo intero.</string>
+    <string name="liveview_shooting">Scatto in corso; l\'anteprima torna subito dopo…</string>
+    <string name="liveview_record_starting">Chiusura dell\'anteprima e avvio della registrazione…</string>
+    <string name="liveview_recording">L\'anteprima è spenta durante la registrazione; torna quando la fermi.</string>
+    <string name="liveview_recording_short">Registrazione</string>
+    <string name="liveview_shot_stuck">La fotocamera non ha finito la foto. Riaprire ora l\'anteprima potrebbe bloccarla: riavviala prima.</string>
     <string name="value_never">Mai</string>
     <string name="setting_ev">Esposizione</string>
     <string name="setting_iso_limit">Limite ISO</string>
@@ -119,6 +125,7 @@
     <string name="record_stop">Ferma registrazione</string>
     <string name="record_hint">Tocca per registrare</string>
     <string name="record_hint_timelapse">Tocca per avviare il time-lapse</string>
+    <string name="record_hint_looping">Tocca per avviare il loop</string>
     <string name="record_running">Registrazione · %1$s · tocca per fermare</string>
     <string name="record_saving">Salvataggio del video…</string>
     <string name="record_done">Salvato: %1$s</string>
