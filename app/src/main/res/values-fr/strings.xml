@@ -89,7 +89,7 @@
     <string name="liveview_look_classic">Classique</string>
     <string name="liveview_look_natural_hint">Naturel : une vue large ; les verticales restent droites et les bords s\'étirent à peine.</string>
     <string name="liveview_look_classic_hint">Classique : comme un appareil photo ordinaire ; toutes les lignes droites restent droites, mais les bords s\'étirent sur un écran large.</string>
-    <string name="liveview_look_planet_hint">Petite planète : le regard tourné vers le bas, toute la scène enroulée autour de la caméra.</string>
+    <string name="liveview_look_planet_hint">Petite planète : le regard tourné vers le bas, toute la scène enroulée autour de la caméra. Idéal sur un pied, loin des objets : ce qui est proche fait voir la jonction entre les objectifs.</string>
     <string name="liveview_lenses">Deux objectifs</string>
     <string name="liveview_shooting">Prise de la photo ; la vue en direct revient ensuite…</string>
     <string name="liveview_record_starting">Fermeture de la vue en direct et début de l\'enregistrement…</string>
