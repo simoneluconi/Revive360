@@ -87,7 +87,7 @@
     <string name="liveview_look_classic">Classica</string>
     <string name="liveview_look_natural_hint">Naturale: una vista ampia; le linee verticali restano dritte e i lati quasi non si allungano.</string>
     <string name="liveview_look_classic_hint">Classica: come una normale fotocamera; ogni linea dritta resta dritta, ma su uno schermo largo i lati si allungano.</string>
-    <string name="liveview_look_planet_hint">Pianetino: guardando dritto in basso, tutta la scena avvolta intorno alla fotocamera.</string>
+    <string name="liveview_look_planet_hint">Pianetino: guardando dritto in basso, tutta la scena avvolta intorno alla fotocamera. Meglio su un treppiede, lontano dagli oggetti: ciò che è vicino mostra la giunzione tra le lenti.</string>
     <string name="liveview_lenses">Due lenti</string>
     <string name="liveview_hint_full">Tocca l\'immagine per lo schermo intero.</string>
     <string name="liveview_shooting">Scatto in corso; l\'anteprima torna subito dopo…</string>
