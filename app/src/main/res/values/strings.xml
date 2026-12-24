@@ -321,6 +321,9 @@
     <string name="video_quality_balanced_hint">4K, good for most uses</string>
     <string name="video_quality_best">Best quality</string>
     <string name="video_quality_best_hint">Full camera resolution, the biggest file</string>
+    <string name="video_level">Level the horizon</string>
+    <string name="video_level_upside_down">The camera stood upside down, %1$s off straight: the video is turned back.</string>
+    <string name="video_level_tilted">The camera leaned %1$s: the video is turned back to a level horizon.</string>
     <string name="video_estimate_note">Sizes are estimates: busy, moving scenes come out a little bigger.</string>
     <string name="video_convert">Make 360° video</string>
     <string name="video_convert_again">Make it again</string>

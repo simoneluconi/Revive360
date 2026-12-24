@@ -319,6 +319,9 @@
     <string name="video_quality_balanced_hint">4K, va bene quasi sempre</string>
     <string name="video_quality_best">Qualità massima</string>
     <string name="video_quality_best_hint">Piena risoluzione della fotocamera, il file più grande</string>
+    <string name="video_level">Raddrizza l\'orizzonte</string>
+    <string name="video_level_upside_down">La fotocamera era capovolta, %1$s fuori asse: il video viene raddrizzato.</string>
+    <string name="video_level_tilted">La fotocamera era inclinata di %1$s: il video viene riportato a un orizzonte dritto.</string>
     <string name="video_estimate_note">Le dimensioni sono stime: le scene ricche e in movimento vengono un po\' più grandi.</string>
     <string name="video_convert">Crea video 360°</string>
     <string name="video_convert_again">Crealo di nuovo</string>

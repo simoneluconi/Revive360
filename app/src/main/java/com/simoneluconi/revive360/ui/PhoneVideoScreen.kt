@@ -126,6 +126,9 @@ private fun ConvertCard(
 ) {
     val colors = LocalAppColors.current
     var quality by rememberSaveable { mutableStateOf(VideoQuality.BALANCED) }
+    // On by default: a camera standing straight comes out the same, one upside down or askew level
+    var level by rememberSaveable(item.uri) { mutableStateOf(true) }
+    val tilt = info?.tilt
     Card(Modifier.fillMaxWidth()) {
         Label(stringResource(R.string.video_convert_title), size = 15.sp, weight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
@@ -140,6 +143,19 @@ private fun ConvertCard(
                 }
                 Label(stringResource(R.string.video_estimate_note), size = 12.sp, color = colors.text2)
                 Spacer(Modifier.height(16.dp))
+                if (tilt != null) {
+                    SettingRow(
+                        title = stringResource(R.string.video_level),
+                        subtitle = if (tilt.upsideDown) {
+                            stringResource(R.string.video_level_upside_down, Format.degrees(180f - kotlin.math.abs(tilt.roll)))
+                        } else {
+                            stringResource(R.string.video_level_tilted, Format.degrees(maxOf(kotlin.math.abs(tilt.roll), kotlin.math.abs(tilt.pitch))))
+                        },
+                        onClick = { level = !level },
+                        trailing = { Toggle(level, { level = it }) },
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
                 when (state) {
                     is VideoConversions.State.Done -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -168,7 +184,7 @@ private fun ConvertCard(
                     enabled = info != null && !busy,
                 ) {
                     conversions.clear(item.uri)
-                    conversions.start(item, quality, replace = (state as? VideoConversions.State.Done)?.uri)
+                    conversions.start(item, quality, replace = (state as? VideoConversions.State.Done)?.uri, level = tilt?.takeIf { level })
                 }
                 if (busy) {
                     Spacer(Modifier.height(8.dp))

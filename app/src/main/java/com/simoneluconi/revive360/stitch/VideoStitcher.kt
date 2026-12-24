@@ -35,6 +35,8 @@ class VideoStitcher(
     private val context: Context,
     private val source: Uri,
     private val model: DualFisheye = DualFisheye(),
+    /** World to picture, column-major: the camera's tilt to put the horizon back (see [CameraTilt]). */
+    private val orientation: FloatArray = Mat3.identity(),
 ) {
     class Result(val frames: Int, val millis: Long, val width: Int, val height: Int, val encoder: String, val bitRate: Int)
 
@@ -212,7 +214,7 @@ class VideoStitcher(
                             }
                             surfaceTexture.updateTexImage()
                             surfaceTexture.getTransformMatrix(texMatrix)
-                            renderer.draw(texMatrix, model, gains)
+                            renderer.draw(texMatrix, model, gains, orientation)
                             egl.present(timeUs * 1000)
                             frames++
                             if (durationUs > 0) onProgress((timeUs.toFloat() / durationUs).coerceIn(0f, 1f))
@@ -284,7 +286,7 @@ private class FrameRenderer(side: Int, private val outWidth: Int, private val ou
     private val stitch = Gl.program(Gl.FULLSCREEN_VERTEX, Stitcher.FRAGMENT)
     private val binding = SphereBinding(stitch)
 
-    fun draw(texMatrix: FloatArray, model: DualFisheye, gains: FloatArray) {
+    fun draw(texMatrix: FloatArray, model: DualFisheye, gains: FloatArray, orientation: FloatArray) {
         lenses.update(oesTexture, texMatrix)
         // The panorama, into the encoder's surface
         GLES30.glViewport(0, 0, outWidth, outHeight)
@@ -293,7 +295,7 @@ private class FrameRenderer(side: Int, private val outWidth: Int, private val ou
         GLES30.glUniform2f(GLES30.glGetUniformLocation(stitch, "uOutSize"), outWidth.toFloat(), outHeight.toFloat())
         GLES30.glUniform1f(GLES30.glGetUniformLocation(stitch, "uRow0"), 0f)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(stitch, "uFlip"), 1f)
-        GLES30.glUniformMatrix3fv(GLES30.glGetUniformLocation(stitch, "uOrient"), 1, false, Mat3.identity(), 0)
+        GLES30.glUniformMatrix3fv(GLES30.glGetUniformLocation(stitch, "uOrient"), 1, false, orientation, 0)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
         Gl.check("video frame")
     }
