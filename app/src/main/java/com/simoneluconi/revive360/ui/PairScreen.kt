@@ -167,6 +167,7 @@ fun PairScreen(replaceId: String? = null) {
                 ) { permissions.launch(CameraBle.permissions()) }
                 if (scanning) Spinner()
             }
+            RadioNotices()
             val list = found
             if (list != null && !scanning) {
                 Spacer(Modifier.height(14.dp))

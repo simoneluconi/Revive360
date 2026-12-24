@@ -137,6 +137,10 @@
     <!-- Permissions -->
     <string name="permission_missing">All\'app mancano dei permessi: senza, non può svegliare la fotocamera via Bluetooth né raggiungere il suo Wi-Fi.</string>
     <string name="permission_grant">Consenti</string>
+    <string name="bluetooth_off">Il Bluetooth è spento: l\'app non può accendere il Wi-Fi della fotocamera né trovare una fotocamera.</string>
+    <string name="bluetooth_turn_on">Attiva il Bluetooth</string>
+    <string name="wifi_off">Il Wi-Fi è spento: l\'app non può collegarsi alla rete della fotocamera.</string>
+    <string name="wifi_turn_on">Attiva il Wi-Fi</string>
 
     <!-- Transfers (foreground service) -->
     <string name="transfer_channel">Trasferimenti</string>

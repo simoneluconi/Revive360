@@ -202,6 +202,8 @@ private fun CameraCard(camera: PairedCamera, state: LinkState, onClick: () -> Un
                 PillButton(stringResource(R.string.action_cancel), icon = AppIcons.Close, onClick = onCancel)
             }
         }
+        // Connected already (the camera's Wi-Fi was on): nothing to switch on for now
+        if (state !is LinkState.Connected) RadioNotices()
     }
 }
 
@@ -346,6 +348,7 @@ private fun ConnectionCard(state: LinkState, savedName: String?, savedModel: Str
             }
         }
         MissingPermissions()
+        if (state !is LinkState.Connected) RadioNotices()
     }
 }
 
