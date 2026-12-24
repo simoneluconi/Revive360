@@ -104,7 +104,6 @@ fun LiveViewScreen() {
     // The retry the view already acted on (update runs at every recomposition)
     val handled = remember { intArrayOf(0) }
     var full by rememberSaveable { mutableStateOf(false) }
-    val view = LocalView.current
     // Stitched into a sphere to look around, or both lenses as they come; the app keeps the choice
     val sphere by nav.app.settings.liveSphere.collectAsStateWithLifecycle()
     val model = remember { DualFisheye() }
@@ -125,11 +124,7 @@ fun LiveViewScreen() {
     BackHandler(enabled = full) { full = false }
     // A failure shows outside full screen, where its retry is
     LaunchedEffect(error) { if (error != null) full = false }
-    // Full screen hides the system bars; leaving the screen shows them again
-    DisposableEffect(full) {
-        systemBars(view, show = !full)
-        onDispose { systemBars(view, show = true) }
-    }
+    FullScreen(full)
     LaunchedEffect(Unit) {
         var last = 0L
         while (true) {
@@ -411,6 +406,24 @@ private fun RecordingPanel(elapsedS: Long) {
             }
             Spacer(Modifier.height(4.dp))
             Label(stringResource(R.string.liveview_recording_short), size = 13.sp, color = Color.White.copy(alpha = 0.85f))
+        }
+    }
+}
+
+/**
+ * Full screen hides the system bars and lets the picture go under the camera cutout; leaving the
+ * screen undoes both.
+ */
+@Composable
+internal fun FullScreen(full: Boolean) {
+    val view = LocalView.current
+    val state = LocalFullScreen.current
+    DisposableEffect(full) {
+        systemBars(view, show = !full)
+        state.value = full
+        onDispose {
+            systemBars(view, show = true)
+            state.value = false
         }
     }
 }
