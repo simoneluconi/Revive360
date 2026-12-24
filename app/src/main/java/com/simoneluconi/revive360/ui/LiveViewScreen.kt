@@ -16,6 +16,9 @@ import android.view.Surface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets as ComposeInsets
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -260,10 +263,11 @@ fun LiveViewScreen() {
     // stream) survive the switch
     ScreenScaffold(title = stringResource(R.string.liveview_title), scroll = false, bare = full) {
         val ratio = size?.let { (w, h) -> w.toFloat() / h } ?: 2f
-        if (!full) {
+        // Above the picture, or over it at the top in full screen
+        val lookRow: @Composable (Modifier) -> Unit = { modifier ->
             // On a narrow screen the last ones go to a second line
             FlowRow(
-                Modifier.fillMaxWidth(),
+                modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -272,6 +276,7 @@ fun LiveViewScreen() {
                 }
             }
         }
+        if (!full) lookRow(Modifier)
         // Under the picture, or over it at the bottom in full screen
         val shootRow: @Composable (Modifier) -> Unit = { modifier ->
             if (caps != null && (caps.captureModes.isNotEmpty() || caps.record)) {
@@ -339,7 +344,13 @@ fun LiveViewScreen() {
                 else -> Spinner()
             }
           }
-          if (full) shootRow(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 32.dp))
+          if (full) {
+              // Clear of the camera cutout; hidden while the camera shoots, the picture is gone then
+              if (shot == Shot.NONE) {
+                  lookRow(Modifier.align(Alignment.TopCenter).windowInsetsPadding(ComposeInsets.safeDrawing).padding(16.dp))
+              }
+              shootRow(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 32.dp))
+          }
         }
         if (full) return@ScreenScaffold
         shootRow(Modifier)
