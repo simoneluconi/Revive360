@@ -1,6 +1,7 @@
 package com.simoneluconi.revive360.stitch
 
 import android.graphics.Bitmap
+import android.opengl.GLES11Ext
 import android.opengl.GLES30
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -62,6 +63,7 @@ class ViewRenderer(private val model: DualFisheye) {
 
     private var dual: ViewProgram? = null
     private var equirect: ViewProgram? = null
+    private var frame: Int = 0
     private var binding: SphereBinding? = null
     private var textures: IntArray? = null
     private var shown: Panorama? = null
@@ -72,6 +74,7 @@ class ViewRenderer(private val model: DualFisheye) {
         shown = null
         dual = ViewProgram(DUAL_FRAGMENT).also { binding = SphereBinding(it.id) }
         equirect = ViewProgram(EQUIRECT_FRAGMENT)
+        frame = Gl.program(Gl.FULLSCREEN_VERTEX, FRAME_FRAGMENT)
     }
 
     fun dropTextures() {
@@ -84,8 +87,10 @@ class ViewRenderer(private val model: DualFisheye) {
         dropTextures()
         dual?.let { GLES30.glDeleteProgram(it.id) }
         equirect?.let { GLES30.glDeleteProgram(it.id) }
+        if (frame != 0) GLES30.glDeleteProgram(frame)
         dual = null
         equirect = null
+        frame = 0
     }
 
     /**
@@ -117,6 +122,31 @@ class ViewRenderer(private val model: DualFisheye) {
                 GLES30.glUniform1i(GLES30.glGetUniformLocation(it.id, "uPano"), 0)
             }
         } ?: return
+        viewUniforms(program, width, height, view, flipY, window)
+    }
+
+    /** A live frame's two lenses (see [LensTextures]) as seen from [view], into the bound framebuffer. */
+    fun drawLenses(lenses: LensTextures, gains: FloatArray, width: Int, height: Int, view: ViewState) {
+        val program = dual ?: return
+        GLES30.glUseProgram(program.id)
+        binding?.bind(model, lenses.front, lenses.back, gains)
+        viewUniforms(program, width, height, view, flipY = false, window = null)
+    }
+
+    /** A decoded frame as it comes (both lenses side by side), filling the bound framebuffer. */
+    fun drawFrame(oesTexture: Int, texMatrix: FloatArray, width: Int, height: Int) {
+        if (frame == 0) return
+        GLES30.glUseProgram(frame)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
+        GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexture)
+        GLES30.glUniform1i(GLES30.glGetUniformLocation(frame, "uFrame"), 2)
+        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(frame, "uTexMatrix"), 1, false, texMatrix, 0)
+        GLES30.glUniform2f(GLES30.glGetUniformLocation(frame, "uViewport"), width.toFloat(), height.toFloat())
+        GLES30.glViewport(0, 0, width, height)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
+    }
+
+    private fun viewUniforms(program: ViewProgram, width: Int, height: Int, view: ViewState, flipY: Boolean, window: FloatArray?) {
         GLES30.glViewport(0, 0, width, height)
         GLES30.glUniform2f(program.viewport, width.toFloat(), height.toFloat())
         GLES30.glUniformMatrix3fv(program.view, 1, false, view.viewMatrix(), 0)
@@ -153,6 +183,19 @@ vec3 viewRay() {
         r = normalize(vec3(p, 1.0));
     }
     return uLevel * (uView * r);
+}
+"""
+
+        private const val FRAME_FRAGMENT = """#version 300 es
+#extension GL_OES_EGL_image_external_essl3 : require
+precision highp float;
+uniform samplerExternalOES uFrame;
+uniform mat4 uTexMatrix;
+uniform vec2 uViewport;
+out vec4 color;
+void main() {
+    vec2 st = gl_FragCoord.xy / uViewport;
+    color = vec4(texture(uFrame, (uTexMatrix * vec4(st, 0.0, 1.0)).xy).rgb, 1.0);
 }
 """
 
