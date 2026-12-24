@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -33,7 +36,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,6 +49,7 @@ import com.simoneluconi.revive360.media.PhoneItem
 import com.simoneluconi.revive360.media.PhoneMedia
 import com.simoneluconi.revive360.protocol.FileKind
 import com.simoneluconi.revive360.stitch.DualFisheye
+import com.simoneluconi.revive360.stitch.CameraTilt
 import com.simoneluconi.revive360.stitch.DualFisheyeImage
 import com.simoneluconi.revive360.stitch.EquirectImage
 import com.simoneluconi.revive360.stitch.Panorama
@@ -115,7 +118,6 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
     val colors = LocalAppColors.current
     val resources = LocalResources.current
     val context = LocalContext.current
-    val view = LocalView.current
     val scope = rememberCoroutineScope()
     val model = remember { DualFisheye() }
     val edits = remember { PanoramaEdits(context) }
@@ -138,6 +140,9 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
     }
     val mode = ViewMode.entries.firstOrNull { it.name == framing.style } ?: ViewMode.NORMAL
     // Straightening (360): the slider turns from where the drag started, then springs back to 0
+    // How the camera stood (its own record): a picture not edited yet starts levelled from it
+    var tilt by remember(key) { mutableStateOf<CameraTilt?>(null) }
+    fun levelled(): PanoramaEdit = tilt?.let { PanoramaEdit(level = it.orientation()) } ?: PanoramaEdit()
     var straighten by remember { mutableIntStateOf(0) }
     var straightenFrom by remember { mutableStateOf<Pair<PanoramaEdit, ViewState>?>(null) }
     var frame by remember { mutableStateOf<Rect?>(null) }
@@ -204,11 +209,16 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
         }
     }
 
-    BackHandler(enabled = full) { full = false }
-    DisposableEffect(full) {
-        systemBars(view, show = !full)
-        onDispose { systemBars(view, show = true) }
+    /** Shows [next] without keeping it: what a picture starts with. */
+    fun showEdit(next: PanoramaEdit) {
+        edit = next
+        val p = panorama ?: return
+        p.home = if (flat) mode.preset(firstView()) else firstView()
+        p.setView(if (flat) framedView() else firstView())
     }
+
+    BackHandler(enabled = full) { full = false }
+    FullScreen(full)
     // Leaving keeps the framing as it was left
     DisposableEffect(key) { onDispose { keepFraming() } }
     LaunchedEffect(source, attempt) {
@@ -219,6 +229,11 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
             val local = target.fetch { fetched = it }
             original = local
             fetched = 1f
+            if (!target.stitched) {
+                tilt = withContext(Dispatchers.IO) { CameraTilt.readJpeg(local) }
+                tilt?.let { EventLog.log("360 view: ${target.title} stood at $it") }
+                if (key == null || !edits.has(key)) showEdit(levelled())
+            }
             picture = withContext(Dispatchers.Default) {
                 if (target.stitched) EquirectImage.load(local, MAX_SIDE) else DualFisheyeImage.load(local, model, MAX_SIDE)
             }
@@ -242,7 +257,7 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
                 val started = System.currentTimeMillis()
                 withContext(Dispatchers.Default) { work() }
                 EventLog.log("$label saved in ${System.currentTimeMillis() - started} ms")
-                nav.message(resources.getString(R.string.pano_saved, MediaSaver.FOLDER), MessageKind.GOOD)
+                nav.message(resources.getString(R.string.pano_saved, MediaSaver.folder(context).label), MessageKind.GOOD)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -311,7 +326,8 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
             RoundIconButton(
                 if (full) AppIcons.Close else AppIcons.Expand,
                 label = stringResource(R.string.pano_full),
-                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
+                // Full screen draws under the cutout: the button stays clear of it
+                modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(10.dp),
                 background = Color.Black.copy(alpha = 0.45f),
                 tint = Color.White,
                 size = 40.dp,
@@ -330,6 +346,15 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
             stringResource(if (flat) R.string.pano_hint_flat else R.string.pano_hint),
             Modifier.fillMaxWidth(), size = 13.sp, color = colors.text2, align = TextAlign.Center,
         )
+        // Said only when it shows: a camera standing straight is levelled without a word
+        val stood = tilt
+        if (stood != null && edit == levelled() && (stood.upsideDown || stood.leaning >= NOTABLE_TILT)) {
+            Label(
+                if (stood.upsideDown) stringResource(R.string.pano_levelled_upside_down)
+                else stringResource(R.string.pano_levelled_tilted, Format.degrees(stood.leaning)),
+                Modifier.fillMaxWidth(), size = 13.sp, color = colors.text2, align = TextAlign.Center,
+            )
+        }
         val ready = picture != null && !saving
 
         // What to make of it: a 360 photo, or an ordinary one framed out of the sphere
@@ -380,8 +405,8 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
                         panorama?.home = firstView()
                         nav.message(resources.getString(R.string.pano_first_view_done), MessageKind.GOOD)
                     }
-                    PillButton(stringResource(R.string.pano_reset), Modifier.weight(1f), enabled = picture != null && edit != PanoramaEdit()) {
-                        keep(PanoramaEdit())
+                    PillButton(stringResource(R.string.pano_reset), Modifier.weight(1f), enabled = picture != null && edit != levelled()) {
+                        keep(levelled())
                         panorama?.home = firstView()
                         panorama?.setView(firstView())
                     }
@@ -498,6 +523,9 @@ private const val HALF_PI = (Math.PI / 2).toFloat()
 
 /** Half degrees each way. */
 private const val STRAIGHTEN_STEPS = 60
+
+/** A camera leaning less than this (degrees) was held straight: levelled, nothing said. */
+private const val NOTABLE_TILT = 2f
 private const val ROTATE_STEPS = 360
 
 /** Room for the taller set of controls (the normal photo's) with its bottom margin. */

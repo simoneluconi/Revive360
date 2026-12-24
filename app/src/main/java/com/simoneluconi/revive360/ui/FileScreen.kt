@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -109,7 +110,7 @@ fun FileScreen(path: String) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(AppIcons.Check, colors.good, size = 18.dp)
                                 Spacer(Modifier.width(8.dp))
-                                Label(stringResource(R.string.download_saved, MediaSaver.FOLDER), size = 14.sp, color = colors.text2)
+                                Label(stringResource(R.string.download_saved, MediaSaver.folder(LocalContext.current).label), size = 14.sp, color = colors.text2)
                             }
                             Spacer(Modifier.height(10.dp))
                         }
@@ -201,7 +202,7 @@ private fun DngCard(photo: CameraFile, raw: RawPair, connected: Boolean) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(AppIcons.Check, colors.good, size = 18.dp)
                         Spacer(Modifier.width(8.dp))
-                        Label(stringResource(R.string.dng_saved, MediaSaver.FOLDER), size = 14.sp, color = colors.text2)
+                        Label(stringResource(R.string.dng_saved, MediaSaver.folder(LocalContext.current).name), size = 14.sp, color = colors.text2)
                     }
                     Spacer(Modifier.height(10.dp))
                 }

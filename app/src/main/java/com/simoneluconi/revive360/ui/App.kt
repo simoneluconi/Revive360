@@ -31,12 +31,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import com.simoneluconi.revive360.settings.AppLanguages
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -69,6 +71,8 @@ sealed interface Screen {
     data object LiveView : Screen
     data class Panorama(val path: String) : Screen
     data class PhonePanorama(val item: PhoneItem) : Screen
+    /** A camera video saved on the phone, and its conversion to a 360 video. */
+    data class PhoneVideo(val item: PhoneItem) : Screen
 }
 
 /** What screens need from the activity: navigation, short messages, system prompts. */
@@ -87,6 +91,9 @@ enum class MessageKind { INFO, GOOD, BAD }
 
 val LocalActions = staticCompositionLocalOf<AppActions> { error("No AppActions") }
 
+/** Whether a screen shows a picture full screen: the app then draws under the camera cutout too. */
+val LocalFullScreen = staticCompositionLocalOf<MutableState<Boolean>> { error("No full screen state") }
+
 private data class Message(val text: String, val kind: MessageKind, val id: Long = System.nanoTime())
 
 /** One screen in the back stack; [id] tells two visits of the same screen apart. */
@@ -97,8 +104,13 @@ fun AppRoot(app: Revive360App, findCamera: ((CompanionWifi.Choice) -> Unit) -> U
     val theme by app.settings.theme.collectAsStateWithLifecycle()
     val accent by app.settings.accent.collectAsStateWithLifecycle()
     val haptics by app.settings.haptics.collectAsStateWithLifecycle()
-    val stack = remember { mutableStateListOf(Entry(0, Screen.Home)) }
-    var nextId by remember { mutableIntStateOf(1) }
+    val stack = remember {
+        mutableStateListOf(Entry(0, Screen.Home)).apply {
+            // Back from a language change, on the settings it was made in
+            if (AppLanguages.consumeReopenSettings()) add(Entry(1, Screen.Settings))
+        }
+    }
+    var nextId by remember { mutableIntStateOf(2) }
     var forward by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf<Message?>(null) }
     // Each entry keeps its saveable state (scroll positions...) while it is in the stack
@@ -127,10 +139,15 @@ fun AppRoot(app: Revive360App, findCamera: ((CompanionWifi.Choice) -> Unit) -> U
     }
 
     AppTheme(theme, accent) {
-        CompositionLocalProvider(LocalActions provides actions, LocalHaptics provides haptics) {
+        val fullScreen = remember { mutableStateOf(false) }
+        CompositionLocalProvider(LocalActions provides actions, LocalHaptics provides haptics, LocalFullScreen provides fullScreen) {
             val colors = LocalAppColors.current
             BackHandler(enabled = stack.size > 1) { actions.back() }
-            Box(Modifier.fillMaxSize().background(colors.bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
+            // Full screen, the picture goes edge to edge; the screen keeps its own buttons clear
+            Box(
+                Modifier.fillMaxSize().background(colors.bg)
+                    .then(if (fullScreen.value) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing)),
+            ) {
                 AnimatedContent(
                     targetState = stack.last(),
                     transitionSpec = {
@@ -154,6 +171,7 @@ fun AppRoot(app: Revive360App, findCamera: ((CompanionWifi.Choice) -> Unit) -> U
                             Screen.LiveView -> LiveViewScreen()
                             is Screen.Panorama -> PanoramaScreen(screen.path)
                             is Screen.PhonePanorama -> PhonePanoramaScreen(screen.item)
+                            is Screen.PhoneVideo -> PhoneVideoScreen(screen.item)
                         }
                     }
                 }

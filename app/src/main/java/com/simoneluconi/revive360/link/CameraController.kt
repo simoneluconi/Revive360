@@ -44,6 +44,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
@@ -117,6 +119,7 @@ class CameraController(
     private val context: Context,
     private val store: CameraStore,
     private val settings: AppSettings,
+    private val radios: Radios,
     val thumbs: ThumbCache,
     val saved: SavedFiles,
 ) {
@@ -179,6 +182,18 @@ class CameraController(
     /** [TransferService] runs (see [transfersChanged]) */
     private var transferService = false
     private val originals = Mutex()
+
+    init {
+        // Bluetooth or Wi-Fi switched back on: a link that could not start starts over
+        scope.launch { radios.bluetooth.drop(1).filter { it }.collect { radioBack("Bluetooth") } }
+        scope.launch { radios.wifi.drop(1).filter { it }.collect { radioBack("Wi-Fi") } }
+    }
+
+    private fun radioBack(name: String) {
+        if (!foreground || session != null || _state.value == LinkState.Handshake) return
+        EventLog.log("$name is on: connecting again")
+        connect()
+    }
 
     /** The connected camera's identity, for cache keys. */
     private val cameraKey: String get() = (state.value as? LinkState.Connected)?.info?.mac ?: store.camera.value?.mac ?: "camera"
@@ -254,6 +269,10 @@ class CameraController(
      * name. Failing here is no failure to connect: the Wi-Fi may be on anyway (wifi=on).
      */
     private suspend fun wakeWifi(camera: PairedCamera) {
+        if (!radios.bluetooth.value) {
+            EventLog.log("Bluetooth is off: the camera's Wi-Fi can't be woken")
+            return
+        }
         val address = camera.bluetooth ?: findBluetooth(camera) ?: return
         repeat(WAKE_ATTEMPTS) { attempt ->
             try {
@@ -528,18 +547,19 @@ class CameraController(
 
     /**
      * Runs in the controller's scope: a screen left meanwhile stops waiting, but the shot (which the
-     * camera takes anyway) still reaches [lastCapture] and [files].
+     * camera takes anyway) still reaches [lastCapture] and [files]. [afterLiveView]: the live view
+     * was just closed, and the camera may answer busy until it has let the stream go.
      */
-    suspend fun capture(mode: CaptureMode, quality: String?): CaptureResult {
+    suspend fun capture(mode: CaptureMode, quality: String?, afterLiveView: Boolean = false): CaptureResult {
         val client = requireClient()
-        return scope.async { capture(client, mode, quality) }.await()
+        return scope.async { capture(client, mode, quality, afterLiveView) }.await()
     }
 
-    private suspend fun capture(client: CameraClient, mode: CaptureMode, quality: String?): CaptureResult {
+    private suspend fun capture(client: CameraClient, mode: CaptureMode, quality: String?, afterLiveView: Boolean): CaptureResult {
         _capturing.value = true
         try {
             EventLog.log("Capture: ${mode.wire}${quality?.let { " / $it" } ?: ""}")
-            val result = withContext(Dispatchers.IO) { client.capture(mode, quality) }
+            val result = cameraCall(afterLiveView) { client.capture(mode, quality) }
             EventLog.log("Capture: ${result.files.joinToString { it.name }} in ${result.durationMs} ms")
             _lastCapture.value = result
             // New files first, then a fresh listing replaces them
@@ -603,17 +623,18 @@ class CameraController(
     /**
      * Starts or stops a video recording; stopping adds the new video to the files. In the
      * controller's scope, as [capture]: a screen left meanwhile does not lose the video.
+     * [afterLiveView] as for [capture].
      */
-    suspend fun record(start: Boolean) {
+    suspend fun record(start: Boolean, afterLiveView: Boolean = false) {
         val client = requireClient()
-        scope.async { record(client, start) }.await()
+        scope.async { record(client, start, afterLiveView) }.await()
     }
 
-    private suspend fun record(client: CameraClient, start: Boolean) {
+    private suspend fun record(client: CameraClient, start: Boolean, afterLiveView: Boolean) {
         _recordBusy.value = true
         try {
             EventLog.log("Recording: ${if (start) "start" else "stop"}")
-            val result = withContext(Dispatchers.IO) { client.record(start) }
+            val result = cameraCall(afterLiveView) { client.record(start) }
             _status.update { it?.copy(recording = result.recording) }
             if (result.files.isNotEmpty()) {
                 EventLog.log("Recording: ${result.files.joinToString { it.name }}")
@@ -626,6 +647,17 @@ class CameraController(
         } finally {
             _recordBusy.value = false
         }
+    }
+
+    /**
+     * A blocking camera request, off the main thread. Right after the live view closed, a busy
+     * answer is tried again while the camera lets its stream go (protocol §5.14).
+     */
+    private suspend fun <T> cameraCall(afterLiveView: Boolean, call: () -> T): T {
+        if (!afterLiveView) return withContext(Dispatchers.IO) { call() }
+        return retryWhileBusy(LIVE_VIEW_RELEASE_MS, LIVE_VIEW_RETRY_MS, onBusy = { attempt ->
+            if (attempt == 1) EventLog.log("The camera is still closing the live view: waiting")
+        }) { withContext(Dispatchers.IO) { call() } }
     }
 
     suspend fun refreshFiles() {
@@ -961,5 +993,12 @@ class CameraController(
         const val HELLO_RETRY_MS = 2_000L
         const val POLL_MS = 5_000L
         const val POLL_FAILURES = 3
+        /**
+         * How long a shot waits for the camera to let the live view go: it sees the viewer leave at
+         * its next frame, then drains the stream while it stops (up to about 4 s, and 5 s more on a
+         * slow stop); the rest is margin.
+         */
+        const val LIVE_VIEW_RELEASE_MS = 20_000L
+        const val LIVE_VIEW_RETRY_MS = 1_000L
     }
 }

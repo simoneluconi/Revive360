@@ -7,7 +7,6 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -16,6 +15,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -75,7 +75,6 @@ import com.simoneluconi.revive360.settings.PairedCamera
 import com.simoneluconi.revive360.ui.theme.LocalAppColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -202,6 +201,8 @@ private fun CameraCard(camera: PairedCamera, state: LinkState, onClick: () -> Un
                 PillButton(stringResource(R.string.action_cancel), icon = AppIcons.Close, onClick = onCancel)
             }
         }
+        // Connected already (the camera's Wi-Fi was on): nothing to switch on for now
+        if (state !is LinkState.Connected) RadioNotices()
     }
 }
 
@@ -346,6 +347,7 @@ private fun ConnectionCard(state: LinkState, savedName: String?, savedModel: Str
             }
         }
         MissingPermissions()
+        if (state !is LinkState.Connected) RadioNotices()
     }
 }
 
@@ -535,10 +537,10 @@ private fun CaptureBar(info: CameraInfo, shot: ShotChoice, changer: SettingChang
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         // The gallery on the left of the shutter, as in a camera app; the right side balances it
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (v.caps.listFiles) GalleryButton()
+            if (v.caps.listFiles) Captioned(stringResource(R.string.gallery_title)) { GalleryButton() }
         }
         if (v.recordMode || recording) {
-            RecordButton(active = recording, busy = v.recordBusy) {
+            RecordButton(active = recording, busy = v.recordBusy, mode = v.shootingMode) {
                 scope.launch {
                     try {
                         controller.record(start = !recording)
@@ -575,8 +577,7 @@ private fun CaptureBar(info: CameraInfo, shot: ShotChoice, changer: SettingChang
         // The live view on the right, the gallery's counterpart
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             if (v.caps.liveview && !recording) {
-                RoundIconButton(AppIcons.Live, label = stringResource(R.string.liveview_title), size = 56.dp,
-                    background = colors.surface2) { nav.navigate(Screen.LiveView) }
+                Captioned(stringResource(R.string.liveview_short)) { LiveViewButton { nav.navigate(Screen.LiveView) } }
             }
         }
     }
@@ -587,6 +588,7 @@ private fun CaptureBar(info: CameraInfo, shot: ShotChoice, changer: SettingChang
             recording -> stringResource(R.string.record_running, Format.elapsed(elapsedSeconds(v.elapsedS)))
             v.busy -> stringResource(R.string.capture_busy)
             v.recordMode && v.shootingMode == ShootingModes.TIMELAPSE -> stringResource(R.string.record_hint_timelapse)
+            v.recordMode && v.shootingMode == ShootingModes.LOOPING -> stringResource(R.string.record_hint_looping)
             v.recordMode -> stringResource(R.string.record_hint)
             else -> stringResource(R.string.capture_hint)
         },
@@ -634,21 +636,6 @@ private fun CaptureCard(info: CameraInfo, shot: ShotChoice, changer: SettingChan
             LastCapture(files)
         }
     }
-}
-
-/** Seconds since the camera last reported [reported], counted on between status polls. */
-@Composable
-private fun elapsedSeconds(reported: Long?): Long {
-    var base by remember { mutableStateOf(0L to 0L) }   // (reported seconds, local time it arrived)
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(reported) {
-        base = (reported ?: 0L) to System.currentTimeMillis()
-        while (true) {
-            now = System.currentTimeMillis()
-            delay(1_000)
-        }
-    }
-    return base.first + (now - base.second) / 1_000
 }
 
 /**
@@ -781,52 +768,6 @@ private fun CameraSettingRow(full: SettingDef, settings: CameraSettings?, change
     }
 }
 
-@Composable
-private fun RecordButton(active: Boolean, busy: Boolean, onClick: () -> Unit) {
-    val colors = LocalAppColors.current
-    val ring by animateColorAsState(if (busy) colors.warn else colors.bad, tween(200), label = "ring")
-    val corner by animateFloatAsState(if (active) 8f else 40f, tween(200), label = "corner")
-    Box(
-        Modifier
-            .size(84.dp)
-            .clip(CircleShape)
-            .border(4.dp, ring, CircleShape)
-            .pressable(
-                enabled = !busy,
-                label = stringResource(if (active) R.string.record_stop else R.string.record_start),
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (busy) {
-            Spinner(size = 28.dp)
-        } else {
-            // A round dot to start, a rounded square to stop
-            val inner = if (active) 30.dp else 56.dp
-            Box(Modifier.size(inner).clip(RoundedCornerShape(corner.dp)).background(colors.bad))
-        }
-    }
-}
-
-@Composable
-private fun ShutterButton(busy: Boolean, onClick: () -> Unit) {
-    val colors = LocalAppColors.current
-    val ring by animateColorAsState(if (busy) colors.warn else colors.accent, tween(200), label = "ring")
-    Box(
-        Modifier
-            .size(84.dp)
-            .clip(CircleShape)
-            .border(4.dp, ring, CircleShape)
-            .padding(8.dp)
-            .clip(CircleShape)
-            .background(if (busy) colors.surface2 else colors.accent)
-            .pressable(enabled = !busy, label = stringResource(R.string.capture_action), onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (busy) Spinner(size = 28.dp) else Icon(AppIcons.Shutter, colors.onAccent, size = 30.dp)
-    }
-}
-
 /** The gallery, showing the newest file's picture: the camera roll button of a camera app. */
 @Composable
 private fun GalleryButton() {
@@ -851,6 +792,34 @@ private fun GalleryButton() {
         } else {
             Icon(AppIcons.Gallery, colors.text2, size = 24.dp)
         }
+    }
+}
+
+/** A side button of the capture bar with its name under it. */
+@Composable
+private fun Captioned(caption: String, button: @Composable () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        button()
+        Spacer(Modifier.height(4.dp))
+        Label(caption, size = 12.sp, color = LocalAppColors.current.text2, maxLines = 1)
+    }
+}
+
+/** A screen with a red dot: the camera's picture, live. */
+@Composable
+private fun LiveViewButton(onClick: () -> Unit) {
+    val colors = LocalAppColors.current
+    Box(
+        Modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .background(colors.surface2)
+            .pressable(label = stringResource(R.string.liveview_title), onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(AppIcons.Live, colors.text, size = 26.dp)
+        // In the middle of the screen, which sits a little above the icon's centre
+        Box(Modifier.offset(y = (-1.5).dp).size(7.dp).clip(CircleShape).background(colors.bad))
     }
 }
 

@@ -30,6 +30,9 @@ object Format {
         return String.format(Locale.getDefault(), if (v >= 100) "%.0f %s" else "%.1f %s", v, units[unit])
     }
 
+    /** An angle, whole degrees. */
+    fun degrees(value: Float): String = String.format(Locale.getDefault(), "%.0f°", value)
+
     fun date(unixSeconds: Long): String =
         if (unixSeconds <= 0) "—" else dateTime.format(Instant.ofEpochSecond(unixSeconds).atZone(ZoneId.systemDefault()))
 
