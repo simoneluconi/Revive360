@@ -528,18 +528,19 @@ class CameraController(
 
     /**
      * Runs in the controller's scope: a screen left meanwhile stops waiting, but the shot (which the
-     * camera takes anyway) still reaches [lastCapture] and [files].
+     * camera takes anyway) still reaches [lastCapture] and [files]. [afterLiveView]: the live view
+     * was just closed, and the camera may answer busy until it has let the stream go.
      */
-    suspend fun capture(mode: CaptureMode, quality: String?): CaptureResult {
+    suspend fun capture(mode: CaptureMode, quality: String?, afterLiveView: Boolean = false): CaptureResult {
         val client = requireClient()
-        return scope.async { capture(client, mode, quality) }.await()
+        return scope.async { capture(client, mode, quality, afterLiveView) }.await()
     }
 
-    private suspend fun capture(client: CameraClient, mode: CaptureMode, quality: String?): CaptureResult {
+    private suspend fun capture(client: CameraClient, mode: CaptureMode, quality: String?, afterLiveView: Boolean): CaptureResult {
         _capturing.value = true
         try {
             EventLog.log("Capture: ${mode.wire}${quality?.let { " / $it" } ?: ""}")
-            val result = withContext(Dispatchers.IO) { client.capture(mode, quality) }
+            val result = cameraCall(afterLiveView) { client.capture(mode, quality) }
             EventLog.log("Capture: ${result.files.joinToString { it.name }} in ${result.durationMs} ms")
             _lastCapture.value = result
             // New files first, then a fresh listing replaces them
@@ -603,17 +604,18 @@ class CameraController(
     /**
      * Starts or stops a video recording; stopping adds the new video to the files. In the
      * controller's scope, as [capture]: a screen left meanwhile does not lose the video.
+     * [afterLiveView] as for [capture].
      */
-    suspend fun record(start: Boolean) {
+    suspend fun record(start: Boolean, afterLiveView: Boolean = false) {
         val client = requireClient()
-        scope.async { record(client, start) }.await()
+        scope.async { record(client, start, afterLiveView) }.await()
     }
 
-    private suspend fun record(client: CameraClient, start: Boolean) {
+    private suspend fun record(client: CameraClient, start: Boolean, afterLiveView: Boolean) {
         _recordBusy.value = true
         try {
             EventLog.log("Recording: ${if (start) "start" else "stop"}")
-            val result = withContext(Dispatchers.IO) { client.record(start) }
+            val result = cameraCall(afterLiveView) { client.record(start) }
             _status.update { it?.copy(recording = result.recording) }
             if (result.files.isNotEmpty()) {
                 EventLog.log("Recording: ${result.files.joinToString { it.name }}")
@@ -626,6 +628,17 @@ class CameraController(
         } finally {
             _recordBusy.value = false
         }
+    }
+
+    /**
+     * A blocking camera request, off the main thread. Right after the live view closed, a busy
+     * answer is tried again while the camera lets its stream go (protocol §5.14).
+     */
+    private suspend fun <T> cameraCall(afterLiveView: Boolean, call: () -> T): T {
+        if (!afterLiveView) return withContext(Dispatchers.IO) { call() }
+        return retryWhileBusy(LIVE_VIEW_RELEASE_MS, LIVE_VIEW_RETRY_MS, onBusy = { attempt ->
+            if (attempt == 1) EventLog.log("The camera is still closing the live view: waiting")
+        }) { withContext(Dispatchers.IO) { call() } }
     }
 
     suspend fun refreshFiles() {
@@ -961,5 +974,12 @@ class CameraController(
         const val HELLO_RETRY_MS = 2_000L
         const val POLL_MS = 5_000L
         const val POLL_FAILURES = 3
+        /**
+         * How long a shot waits for the camera to let the live view go: it sees the viewer leave at
+         * its next frame, then drains the stream while it stops (up to about 4 s, and 5 s more on a
+         * slow stop); the rest is margin.
+         */
+        const val LIVE_VIEW_RELEASE_MS = 20_000L
+        const val LIVE_VIEW_RETRY_MS = 1_000L
     }
 }

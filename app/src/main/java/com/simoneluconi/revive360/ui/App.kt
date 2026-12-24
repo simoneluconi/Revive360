@@ -232,13 +232,13 @@ fun ScreenScaffold(
                 .then(if (scroll && !bare) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                 .padding(horizontal = if (bare) 0.dp else 16.dp)
                 .padding(bottom = if (scroll && !bare) 32.dp else 0.dp),
-            verticalArrangement = if (bare) Arrangement.Center else Arrangement.spacedBy(12.dp),
+            verticalArrangement = if (bare) Arrangement.Center else Arrangement.spacedBy(16.dp),
             content = content,
         )
         if (bottomBar != null) {
             Hairline()
             Column(
-                Modifier.fillMaxWidth().background(LocalAppColors.current.surface).padding(horizontal = 16.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().background(LocalAppColors.current.surface).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 20.dp),
                 content = bottomBar,
             )
         }
