@@ -390,23 +390,28 @@ private fun ShootRow(
     }
 }
 
-/** In place of the picture while the camera records: a red dot and the time. */
+/**
+ * Over the picture while the camera records: a red dot and the time. The camera streams no live
+ * view while it records, so the picture under it is the last frame, dimmed.
+ */
 @Composable
 private fun RecordingPanel(elapsedS: Long) {
     val colors = LocalAppColors.current
-    // Over the last frame of the live view
-    Column(
-        Modifier.fillMaxSize().background(colors.surface2),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Dot(colors.bad, size = 14.dp)
-            Spacer(Modifier.width(10.dp))
-            Label(Format.elapsed(elapsedS), size = 28.sp, mono = true)
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
+        // A dark pill keeps the time readable over any picture
+        Column(
+            Modifier.clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.55f))
+                .padding(horizontal = 24.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Dot(colors.bad, size = 14.dp)
+                Spacer(Modifier.width(10.dp))
+                Label(Format.elapsed(elapsedS), size = 28.sp, mono = true, color = Color.White)
+            }
+            Spacer(Modifier.height(4.dp))
+            Label(stringResource(R.string.liveview_recording_short), size = 13.sp, color = Color.White.copy(alpha = 0.85f))
         }
-        Spacer(Modifier.height(6.dp))
-        Label(stringResource(R.string.liveview_recording_short), size = 13.sp, color = colors.text2)
     }
 }
 
