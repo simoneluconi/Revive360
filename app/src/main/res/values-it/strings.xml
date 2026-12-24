@@ -82,7 +82,8 @@
     <string name="liveview_failed">L\'anteprima si è interrotta: %1$s</string>
     <string name="liveview_info">%1$d×%2$d · %3$d fps</string>
     <string name="liveview_hint">Le due lenti come le vede la fotocamera. Per scattare o registrare la fotocamera chiude l\'anteprima, che poi torna.</string>
-    <string name="liveview_hint_sphere">Le due lenti unite sul telefono mentre arrivano: trascina per guardarti intorno, pizzica per lo zoom, doppio tocco per tornare indietro. Per scattare o registrare la fotocamera chiude l\'anteprima, che poi torna.</string>
+    <string name="liveview_hint_sphere">Le due lenti unite sul telefono mentre arrivano: trascina per guardarti intorno, pizzica per lo zoom, doppio tocco per tornare indietro. Fotocamera capovolta (sul soffitto, un bastone tenuto in basso)? L\'ultimo pulsante raddrizza l\'immagine. Per scattare o registrare la fotocamera chiude l\'anteprima, che poi torna.</string>
+    <string name="liveview_upside_down">Fotocamera capovolta</string>
     <string name="liveview_look_natural">Naturale</string>
     <string name="liveview_look_classic">Classica</string>
     <string name="liveview_look_natural_hint">Naturale: una vista ampia; le linee verticali restano dritte e i lati quasi non si allungano.</string>

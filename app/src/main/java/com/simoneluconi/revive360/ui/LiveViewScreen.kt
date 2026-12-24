@@ -64,6 +64,7 @@ import com.simoneluconi.revive360.protocol.SettingIds
 import com.simoneluconi.revive360.protocol.ShootingModes
 import com.simoneluconi.revive360.settings.LiveLook
 import com.simoneluconi.revive360.stitch.DualFisheye
+import com.simoneluconi.revive360.stitch.Mat3
 import com.simoneluconi.revive360.stitch.Projection
 import com.simoneluconi.revive360.stitch.ViewState
 import com.simoneluconi.revive360.ui.theme.LocalAppColors
@@ -114,8 +115,9 @@ fun LiveViewScreen() {
     // Stitched into a sphere to look around, or both lenses as they come; the app keeps the choice
     val look by nav.app.settings.liveLook.collectAsStateWithLifecycle()
     val sphere = look != LiveLook.LENSES
+    val upsideDown by nav.app.settings.liveUpsideDown.collectAsStateWithLifecycle()
     // The look the picture was last turned to (update runs at every recomposition)
-    val shownLook = remember { arrayOfNulls<LiveLook>(1) }
+    val shownLook = remember { arrayOfNulls<Pair<LiveLook, Boolean>>(1) }
     val model = remember { DualFisheye() }
 
     fun startSession(target: PanoramaView, texture: SurfaceTexture) {
@@ -270,9 +272,20 @@ fun LiveViewScreen() {
                 modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 for (option in LiveLook.entries) {
                     Chip(stringResource(option.label), selected = look == option) { nav.app.settings.setLiveLook(option) }
+                }
+                // Turns the sphere; both lenses are shown as they come
+                if (sphere) {
+                    RoundIconButton(
+                        AppIcons.Flip,
+                        label = stringResource(R.string.liveview_upside_down),
+                        background = if (upsideDown) colors.accent else colors.surface2,
+                        tint = if (upsideDown) colors.onAccent else colors.text,
+                        size = 46.dp,
+                    ) { nav.app.settings.setLiveUpsideDown(!upsideDown) }
                 }
             }
         }
@@ -309,8 +322,8 @@ fun LiveViewScreen() {
             AndroidView(
                 factory = { context ->
                     PanoramaView(context, model).apply {
-                        showLook(look)
-                        shownLook[0] = look
+                        showLook(look, upsideDown)
+                        shownLook[0] = look to upsideDown
                         onTap = { if (shot == Shot.NONE) full = !full }
                         // Leaving the screen: the decoder must be off the surface before it goes
                         onGone = { session.stop() }
@@ -323,9 +336,9 @@ fun LiveViewScreen() {
                     }
                 },
                 update = { view ->
-                    if (shownLook[0] != look) {
-                        view.showLook(look)
-                        shownLook[0] = look
+                    if (shownLook[0] != (look to upsideDown)) {
+                        view.showLook(look, upsideDown)
+                        shownLook[0] = look to upsideDown
                     }
                     // A retry: a new session on the same surface
                     val texture = view.liveTexture
@@ -410,16 +423,19 @@ private val LiveLook.hint: Int
 
 /**
  * Turns the picture to [look]: the lens and its first view, which a double tap comes back to. The
- * way it faces is kept from one sphere look to the next.
+ * way it faces is kept from one sphere look to the next. A camera [upsideDown] has its sphere
+ * turned half a turn about the lenses' axis: up is up again, and the front lens still ahead.
  */
-private fun PanoramaView.showLook(look: LiveLook) {
+private fun PanoramaView.showLook(look: LiveLook, upsideDown: Boolean) {
     sphere = look != LiveLook.LENSES
+    val level = if (upsideDown) Mat3.rotation(0f, 0f, PI) else Mat3.identity()
     val first = when (look) {
         LiveLook.NATURAL, LiveLook.LENSES -> ViewState(projection = Projection.PANNINI, fov = NATURAL_FOV)
         LiveLook.CLASSIC -> ViewState(projection = Projection.RECTILINEAR, fov = CLASSIC_FOV)
         // Straight down (positive pitch looks down) through a wide stereographic lens
         LiveLook.PLANET -> ViewState(projection = Projection.STEREOGRAPHIC, pitch = PI_2, fov = PLANET_FOV)
     }
+        .copy(level = level)
     home = first
     setView(first.copy(yaw = view.yaw))
 }
@@ -430,6 +446,7 @@ private const val NATURAL_FOV = 110f
 private const val CLASSIC_FOV = 90f
 /** The photo viewer's little planet */
 private const val PLANET_FOV = 260f
+private const val PI = Math.PI.toFloat()
 private const val PI_2 = (Math.PI / 2).toFloat()
 
 /** The shutter and the record button under the picture; while recording, the stop button alone. */
