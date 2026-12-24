@@ -8,6 +8,12 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/**
+ * How the live view shows the camera: joined into a sphere and seen through one of three lenses
+ * (see [com.simoneluconi.revive360.stitch.Projection]), or both lenses as they come.
+ */
+enum class LiveLook { NATURAL, CLASSIC, PLANET, LENSES }
+
 /** Accent colors the user can pick; values are (day, night). */
 enum class Accent(val day: Long, val night: Long) {
     BLUE(0xFF0B63CE, 0xFF5EA8FF),
@@ -32,6 +38,12 @@ class AppSettings(context: Context) {
     private val _haptics = MutableStateFlow(prefs.getBoolean(HAPTICS, true))
     val haptics: StateFlow<Boolean> = _haptics.asStateFlow()
 
+    private val _liveLook = MutableStateFlow(
+        LiveLook.entries.firstOrNull { it.name == prefs.getString(LIVE_LOOK, null) } ?: LiveLook.NATURAL,
+    )
+    /** How the live view shows the camera; natural by default. */
+    val liveLook: StateFlow<LiveLook> = _liveLook.asStateFlow()
+
     private val _devHost = MutableStateFlow(prefs.getString(DEV_HOST, null))
     /**
      * Debug builds only: "host:port" of a camera server reached over the phone's normal network
@@ -54,6 +66,11 @@ class AppSettings(context: Context) {
         prefs.edit { putBoolean(HAPTICS, on) }
     }
 
+    fun setLiveLook(look: LiveLook) {
+        _liveLook.value = look
+        prefs.edit { putString(LIVE_LOOK, look.name) }
+    }
+
     fun setDevHost(host: String?) {
         val value = host?.trim()?.takeIf { it.isNotEmpty() }
         _devHost.value = value
@@ -64,6 +81,7 @@ class AppSettings(context: Context) {
         const val THEME = "theme"
         const val ACCENT = "accent"
         const val HAPTICS = "haptics"
+        const val LIVE_LOOK = "live_look"
         const val DEV_HOST = "dev_host"
 
         inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =

@@ -31,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -69,6 +70,8 @@ sealed interface Screen {
     data object LiveView : Screen
     data class Panorama(val path: String) : Screen
     data class PhonePanorama(val item: PhoneItem) : Screen
+    /** A camera video saved on the phone, and its conversion to a 360 video. */
+    data class PhoneVideo(val item: PhoneItem) : Screen
 }
 
 /** What screens need from the activity: navigation, short messages, system prompts. */
@@ -86,6 +89,9 @@ class AppActions(
 enum class MessageKind { INFO, GOOD, BAD }
 
 val LocalActions = staticCompositionLocalOf<AppActions> { error("No AppActions") }
+
+/** Whether a screen shows a picture full screen: the app then draws under the camera cutout too. */
+val LocalFullScreen = staticCompositionLocalOf<MutableState<Boolean>> { error("No full screen state") }
 
 private data class Message(val text: String, val kind: MessageKind, val id: Long = System.nanoTime())
 
@@ -127,10 +133,15 @@ fun AppRoot(app: Revive360App, findCamera: ((CompanionWifi.Choice) -> Unit) -> U
     }
 
     AppTheme(theme, accent) {
-        CompositionLocalProvider(LocalActions provides actions, LocalHaptics provides haptics) {
+        val fullScreen = remember { mutableStateOf(false) }
+        CompositionLocalProvider(LocalActions provides actions, LocalHaptics provides haptics, LocalFullScreen provides fullScreen) {
             val colors = LocalAppColors.current
             BackHandler(enabled = stack.size > 1) { actions.back() }
-            Box(Modifier.fillMaxSize().background(colors.bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
+            // Full screen, the picture goes edge to edge; the screen keeps its own buttons clear
+            Box(
+                Modifier.fillMaxSize().background(colors.bg)
+                    .then(if (fullScreen.value) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing)),
+            ) {
                 AnimatedContent(
                     targetState = stack.last(),
                     transitionSpec = {
@@ -154,6 +165,7 @@ fun AppRoot(app: Revive360App, findCamera: ((CompanionWifi.Choice) -> Unit) -> U
                             Screen.LiveView -> LiveViewScreen()
                             is Screen.Panorama -> PanoramaScreen(screen.path)
                             is Screen.PhonePanorama -> PhonePanoramaScreen(screen.item)
+                            is Screen.PhoneVideo -> PhoneVideoScreen(screen.item)
                         }
                     }
                 }

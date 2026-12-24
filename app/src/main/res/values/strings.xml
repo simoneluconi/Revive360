@@ -79,11 +79,24 @@
     <string name="power_off_done">The camera is switching off</string>
     <string name="connection_wifi">Wi-Fi %1$s GHz · channel %2$d · %3$d Mbit/s</string>
     <string name="liveview_title">Live view</string>
+    <string name="liveview_short">Live</string>
     <string name="liveview_connecting">Starting the camera\'s stream…</string>
     <string name="liveview_failed">The live view stopped: %1$s</string>
     <string name="liveview_info">%1$d×%2$d · %3$d fps</string>
-    <string name="liveview_hint">Both lenses as the camera sees them. The camera closes the live view to take a shot or record.</string>
+    <string name="liveview_hint">Both lenses as the camera sees them. The camera closes the live view to take a shot or record, and it comes back after.</string>
+    <string name="liveview_hint_sphere">Both lenses joined on the phone as they stream: drag to look around, pinch to zoom, double tap to go back. The camera closes the live view to take a shot or record, and it comes back after.</string>
+    <string name="liveview_look_natural">Natural</string>
+    <string name="liveview_look_classic">Classic</string>
+    <string name="liveview_look_natural_hint">Natural: a wide view; upright lines stay straight and the sides barely stretch.</string>
+    <string name="liveview_look_classic_hint">Classic: like an ordinary camera; every straight line stays straight, but the sides stretch on a wide screen.</string>
+    <string name="liveview_look_planet_hint">Little planet: looking straight down, the whole scene wrapped around the camera. Best on a stand, away from anything close: what is near shows the seam between the lenses.</string>
+    <string name="liveview_lenses">Two lenses</string>
     <string name="liveview_hint_full">Tap the picture for full screen.</string>
+    <string name="liveview_shooting">Taking the picture; the live view comes back after it…</string>
+    <string name="liveview_record_starting">Closing the live view and starting the recording…</string>
+    <string name="liveview_recording">The live view is off while the camera records; it comes back when you stop.</string>
+    <string name="liveview_recording_short">Recording</string>
+    <string name="liveview_shot_stuck">The camera did not finish the picture. Opening the live view now could lock the camera up: restart it first.</string>
     <string name="value_never">Never</string>
     <string name="setting_ev">Exposure</string>
     <string name="setting_iso_limit">ISO limit</string>
@@ -121,6 +134,7 @@
     <string name="record_stop">Stop recording</string>
     <string name="record_hint">Tap to start recording</string>
     <string name="record_hint_timelapse">Tap to start the time-lapse</string>
+    <string name="record_hint_looping">Tap to start the loop</string>
     <string name="record_running">Recording · %1$s · tap to stop</string>
     <string name="record_saving">Saving the video…</string>
     <string name="record_done">Saved: %1$s</string>
@@ -291,4 +305,29 @@
     <string name="pair_permission">The app needs the Bluetooth permission to find the camera.</string>
     <string name="pair_manual">Camera without Bluetooth? Enter its code</string>
     <string name="pair_find_wifi">Find the camera\'s Wi-Fi</string>
+
+    <!-- A camera video on the phone, and its 360 video -->
+    <string name="video_length">Length</string>
+    <string name="video_resolution">Resolution</string>
+    <string name="video_play">Play</string>
+    <string name="video_play_360">Play the 360° video</string>
+    <string name="video_not_dual">Not a dual-fisheye video from the camera: there is nothing to join.</string>
+    <string name="video_convert_title">360° video</string>
+    <string name="video_convert_info">Joins the two lenses into one 360° video that the phone\'s players, YouTube and Facebook show as a sphere. The original stays as it is.</string>
+    <string name="video_quality_light">Small file</string>
+    <string name="video_quality_light_hint">To send or share, sharp enough on a phone</string>
+    <string name="video_quality_balanced">Balanced</string>
+    <string name="video_quality_balanced_hint">4K, good for most uses</string>
+    <string name="video_quality_best">Best quality</string>
+    <string name="video_quality_best_hint">Full camera resolution, the biggest file</string>
+    <string name="video_estimate_note">Sizes are estimates: busy, moving scenes come out a little bigger.</string>
+    <string name="video_convert">Make 360° video</string>
+    <string name="video_convert_again">Make it again</string>
+    <string name="video_running">Joining the two lenses… %1$d%%</string>
+    <string name="video_starting">Starting…</string>
+    <string name="video_time_left">About %1$s left</string>
+    <string name="video_saved">%1$s saved in the %2$s folder</string>
+    <string name="video_again_replaces">Making it again replaces it.</string>
+    <string name="video_failed">The 360° video was not made: %1$s</string>
+    <string name="video_other_running">Another video is being converted: one at a time.</string>
 </resources>
