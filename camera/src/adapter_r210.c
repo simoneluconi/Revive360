@@ -401,20 +401,38 @@ static void r210_liveview_close(adapter_t *a)
 
 /* ARB2. The normal 360 still recipes (RecipeNormal "Screen GPU Stitch",
  * FUN_802abf50 and its time-lapse twin FUN_802ab6b4) link the SSIF buffer for
- * early release after the sensor's BPP stage, whatever ssifdump says (the C200
- * skips that link while the flag is on): the dump then reads address 0 and the
- * A7 dies. In each, the first instruction of the link (ldr r0, [fp, #-N]) becomes
- * a branch past its bl FUN_80325b84; the registers it skips are all set again
- * before use. Tested 2026-10-31: both lenses dumped, and a still with the flag
- * off as before. The bl words around are checked, not written. The flag:
- * uniTest singleton 0x81884898 (FUN_801ec334), +0x19. */
+ * early release after the sensor's BPP stage, regardless of ssifdump: the dump
+ * then reads address 0 and the A7 dies. The C200 skips that link while the flag
+ * is on. Here the call that attaches the link goes to this function instead:
+ *
+ *     void release_early(void *material, CCallback_Still_Put_ImageBuffer *link)
+ *     {
+ *         if (ssifdump)                              // the byte at 0x818848b1
+ *             delete link;                           // 0x80561170; the dump frees the buffer
+ *         else
+ *             RegisterDoneCallback(material, link);  // 0x80325b84, link as before
+ *     }
+ *
+ * The first version of this patch always skipped the link, so with RAW off
+ * nothing freed the buffer: 64 MB lost per still, and the third one hung
+ * (issue #8).
+ *
+ * The flag must not change during a still.
+ * The flag: uniTest singleton 0x81884898 (FUN_801ec334), +0x19. */
 static const raw_word_t R210_RAW_WORDS[] = {
-    { 0x802ac1b8UL, 0xeb0b2498, 0xeb0b2498 },   /* bl FUN_80575420 */
-    { 0x802ac1c4UL, 0xeb01e66e, 0xeb01e66e },   /* bl FUN_80325b84 */
-    { 0x802ab914UL, 0xeb0b26c1, 0xeb0b26c1 },
-    { 0x802ab920UL, 0xeb01e897, 0xeb01e897 },
-    { 0x802ac18cUL, 0xe51b0020, 0xea00000d },   /* -> b 0x802ac1c8 */
-    { 0x802ab8e8UL, 0xe51b001c, 0xea00000d },   /* -> b 0x802ab924 */
+    /* release_early(), overwriting FUN_80133db4 (nothing uses it).
+     * Must come first: the two calls below jump to it. */
+    { 0x80133db4UL, 0xe52db004, 0xe59f2014 },   /* ldr  r2, [pc, #20] */
+    { 0x80133db8UL, 0xe28db000, 0xe5d220b1 },   /* ldrb r2, [r2, #0xb1] */
+    { 0x80133dbcUL, 0xe24dd00c, 0xe3520000 },   /* cmp  r2, #0 */
+    { 0x80133dc0UL, 0xe50b0008, 0x0a000001 },   /* beq  0x80133dcc */
+    { 0x80133dc4UL, 0xe51b3008, 0xe1a00001 },   /* mov  r0, r1 */
+    { 0x80133dc8UL, 0xe59330c8, 0xea10b4e8 },   /* b    0x80561170 (delete link) */
+    { 0x80133dccUL, 0xe1a00003, 0xea07c76c },   /* b    RegisterDoneCallback */
+    { 0x80133dd0UL, 0xe28bd000, 0x81884800 },   /* (for the first ldr) */
+    /* The two recipes: bl RegisterDoneCallback -> bl release_early */
+    { 0x802ac1c4UL, 0xeb01e66e, 0xebfa1efa },   /* FUN_802abf50 */
+    { 0x802ab920UL, 0xeb01e897, 0xebfa2123 },   /* FUN_802ab6b4 (time-lapse) */
     /* Low light: FUN_80133ce0, the HighISO check (raw.c) */
     { 0x80133ce0UL, 0xe52db004, 0xe5d03053 },   /* ldrb r3, [r0, #0x53] */
     { 0x80133ce4UL, 0xe28db000, 0xe3530000 },   /* cmp  r3, #0 */
