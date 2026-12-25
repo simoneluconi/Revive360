@@ -51,11 +51,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val shutter = app.shutter.trigger
-        val armed = shutter != null
-        val volumeDown = event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
-        if (!ShutterKey.consumes(volumeDown, armed)) return super.dispatchKeyEvent(event)
-        if (ShutterKey.fires(volumeDown, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, armed)) shutter?.invoke()
+        val shutter = app.shutter
+        val volume = ShutterKey.isVolume(event.keyCode)
+        if (!ShutterKey.consumes(volume, shutter.owned)) return super.dispatchKeyEvent(event)
+        if (ShutterKey.fires(volume, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, shutter.trigger != null)) shutter.trigger?.invoke()
         return true
     }
 

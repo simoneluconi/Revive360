@@ -573,9 +573,16 @@ private fun CaptureBar(info: CameraInfo, shot: ShotChoice, changer: SettingChang
         }
     }
     val action = rememberUpdatedState(if (v.recordMode || recording) toggleRecord else shoot)
-    val armed = ShutterKey.armed(v.recordMode, recording, v.busy, v.recordBusy)
-    DisposableEffect(armed) {
-        if (armed) nav.app.shutter.trigger = { action.value() }
+    val usable = ShutterKey.usable(v.recordMode, recording, v.busy, v.recordBusy)
+    DisposableEffect(Unit) {
+        nav.app.shutter.owned = true
+        onDispose {
+            nav.app.shutter.owned = false
+            nav.app.shutter.trigger = null
+        }
+    }
+    DisposableEffect(usable) {
+        nav.app.shutter.trigger = if (usable) ({ action.value() }) else null
         onDispose { nav.app.shutter.trigger = null }
     }
 

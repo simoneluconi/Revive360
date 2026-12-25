@@ -1,5 +1,6 @@
 package com.simoneluconi.revive360.ui
 
+import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -87,20 +88,31 @@ enum class MessageKind { INFO, GOOD, BAD }
 
 val LocalActions = staticCompositionLocalOf<AppActions> { error("No AppActions") }
 
-/** The capture bar puts its shutter here, so the volume key can press it too. */
+/**
+ * The capture bar sets this while it is on screen: [owned] makes the volume keys the app's (consumed
+ * even when the action is busy), [trigger] is the capture/record action while it is usable.
+ */
 class ShutterRelay {
+    var owned: Boolean = false
     var trigger: (() -> Unit)? = null
 }
 
-/** When the volume key is the shutter: consumed in both directions while armed, fires once on press. */
+/**
+ * Recognises the volume keys, consumes them while the capture bar is on screen, and fires the
+ * capture/record action once per press when it is usable.
+ */
 object ShutterKey {
-    fun consumes(volumeDown: Boolean, armed: Boolean): Boolean = volumeDown && armed
+    private val KEYS = setOf(KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_UP)
 
-    fun fires(volumeDown: Boolean, down: Boolean, repeat: Int, armed: Boolean): Boolean =
-        volumeDown && armed && down && repeat == 0
+    fun isVolume(keyCode: Int): Boolean = keyCode in KEYS
+
+    fun consumes(volume: Boolean, owned: Boolean): Boolean = volume && owned
+
+    fun fires(volume: Boolean, down: Boolean, repeat: Int, usable: Boolean): Boolean =
+        volume && down && repeat == 0 && usable
 
     /** The capture bar's action is usable: the shutter when idle, the record toggle unless a record change is in flight. */
-    fun armed(recordMode: Boolean, recording: Boolean, busy: Boolean, recordBusy: Boolean): Boolean =
+    fun usable(recordMode: Boolean, recording: Boolean, busy: Boolean, recordBusy: Boolean): Boolean =
         if (recordMode || recording) !recordBusy else !busy
 }
 
