@@ -12,7 +12,7 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
  * How the live view shows the camera: joined into a sphere and seen through one of three lenses
  * (see [com.simoneluconi.revive360.stitch.Projection]), or both lenses as they come.
  */
-enum class LiveLook { NATURAL, CLASSIC, PLANET, LENSES }
+enum class LiveLook { NATURAL, CLASSIC, PANORAMA, PLANET, LENSES }
 
 /** Accent colors the user can pick; values are (day, night). */
 enum class Accent(val day: Long, val night: Long) {

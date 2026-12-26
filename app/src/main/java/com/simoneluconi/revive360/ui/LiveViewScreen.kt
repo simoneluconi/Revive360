@@ -409,6 +409,7 @@ private val LiveLook.label: Int
     get() = when (this) {
         LiveLook.NATURAL -> R.string.liveview_look_natural
         LiveLook.CLASSIC -> R.string.liveview_look_classic
+        LiveLook.PANORAMA -> R.string.pano_mode_panorama
         LiveLook.PLANET -> R.string.pano_mode_planet
         LiveLook.LENSES -> R.string.liveview_lenses
     }
@@ -417,6 +418,7 @@ private val LiveLook.hint: Int
     get() = when (this) {
         LiveLook.NATURAL -> R.string.liveview_look_natural_hint
         LiveLook.CLASSIC -> R.string.liveview_look_classic_hint
+        LiveLook.PANORAMA -> R.string.liveview_look_panorama_hint
         LiveLook.PLANET -> R.string.liveview_look_planet_hint
         LiveLook.LENSES -> R.string.liveview_hint
     }
@@ -432,6 +434,8 @@ private fun PanoramaView.showLook(look: LiveLook, upsideDown: Boolean) {
     val first = when (look) {
         LiveLook.NATURAL, LiveLook.LENSES -> ViewState(projection = Projection.PANNINI, fov = NATURAL_FOV)
         LiveLook.CLASSIC -> ViewState(projection = Projection.RECTILINEAR, fov = CLASSIC_FOV)
+        // The whole turn, flat: the view keeps it level, as wide as a full turn across its band
+        LiveLook.PANORAMA -> ViewState(projection = Projection.CYLINDRICAL)
         // Straight down (positive pitch looks down) through a wide stereographic lens
         LiveLook.PLANET -> ViewState(projection = Projection.STEREOGRAPHIC, pitch = PI_2, fov = PLANET_FOV)
     }
