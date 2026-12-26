@@ -2,6 +2,8 @@ package com.simoneluconi.revive360.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -161,10 +163,11 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
         projection = mode.projection, level = edit.level,
     )
 
-    /** The frame where the framing keeps it, on a viewer of [size]. */
+    /** The frame where the framing keeps it, on a viewer of [size]; a panorama's is its band. */
     fun placedFrame(size: Size): Rect? {
         if (size.width <= 0f || size.height <= 0f) return null
         val f = framing
+        if (f.style == ViewMode.PANORAMA.name) return PanoramaView.panoramaBand(size.width, size.height, f.ratio)
         if (f.frameHeight <= 0f) return centredFrame(size, f.ratio)
         val h = (f.frameHeight * size.height).coerceAtMost(minOf(size.height, size.width / f.ratio))
         val w = h * f.ratio
@@ -302,6 +305,7 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
             AndroidView(
                 factory = {
                     PanoramaView(it, model).apply {
+                        if (mode == ViewMode.PANORAMA) panoramaRatio = framing.ratio
                         home = if (flat) mode.preset(firstView()) else firstView()
                         setView(if (flat) framedView() else firstView())
                         panorama = this
@@ -311,7 +315,8 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
                 modifier = Modifier.fillMaxSize(),
             )
             val shown = frame
-            if (flat && shown != null && picture != null) FrameOverlay(shown, viewer) { frame = it }
+            // A panorama has no frame to move: it is the whole band
+            if (flat && shown != null && picture != null && mode != ViewMode.PANORAMA) FrameOverlay(shown, viewer) { frame = it }
             if (picture == null && error == null) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Spinner()
@@ -343,7 +348,13 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
             }
         }
         Label(
-            stringResource(if (flat) R.string.pano_hint_flat else R.string.pano_hint),
+            stringResource(
+                when {
+                    !flat -> R.string.pano_hint
+                    mode == ViewMode.PANORAMA -> R.string.pano_hint_panorama
+                    else -> R.string.pano_hint_flat
+                },
+            ),
             Modifier.fillMaxWidth(), size = 13.sp, color = colors.text2, align = TextAlign.Center,
         )
         // Said only when it shows: a camera standing straight is levelled without a word
@@ -436,12 +447,21 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
                     }
                 }
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Four modes are wider than a narrow screen with large text: the row scrolls
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ViewMode.entries.forEach { m ->
                         Chip(stringResource(m.label), selected = mode == m) {
                             val p = panorama ?: return@Chip
                             framing = currentFraming().copy(style = m.name)
-                            val next = m.preset(p.view).copy(roll = p.view.roll)
+                            // The panorama has formats of its own: switching between them changes the frame
+                            if (framing.ratio !in m.frames.map { it.second }) {
+                                val ratio = if (m == ViewMode.PANORAMA) PANORAMA_RATIO else edits.lastRatio
+                                framing = framing.copy(ratio = ratio, frameX = -1f, frameY = -1f, frameHeight = -1f)
+                            }
+                            frame = placedFrame(viewer)
+                            if (m == ViewMode.PANORAMA) p.panoramaRatio = framing.ratio
+                            val preset = m.preset(p.view)
+                            val next = if (m == ViewMode.PANORAMA) preset else preset.copy(roll = p.view.roll)
                             p.home = m.preset(firstView())
                             p.setView(next)
                         }
@@ -449,16 +469,18 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Label(stringResource(R.string.pano_format), size = 14.sp, color = colors.text2)
-                    FRAMES.forEach { (label, ratio) ->
+                    mode.frames.forEach { (label, ratio) ->
                         Chip(label, selected = framing.ratio == ratio) {
                             framing = currentFraming().copy(ratio = ratio, frameX = -1f, frameY = -1f, frameHeight = -1f)
-                            edits.lastRatio = ratio
+                            if (mode != ViewMode.PANORAMA) edits.lastRatio = ratio
                             frame = placedFrame(viewer)
+                            if (mode == ViewMode.PANORAMA) panorama?.panoramaRatio = ratio
                         }
                     }
                 }
-                // Rotate: turns this framing only (the 360 photo keeps its own level)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // Rotate: turns this framing only (the 360 photo keeps its own level). Not a
+                // panorama: turning a cylindrical view would bend its horizon
+                if (mode != ViewMode.PANORAMA) Row(verticalAlignment = Alignment.CenterVertically) {
                     val roll = Math.toDegrees((panorama?.view?.roll ?: framing.roll).toDouble()).toFloat()
                     Label(stringResource(R.string.pano_rotate_value, roll), Modifier.width(118.dp), size = 14.sp, color = colors.text2)
                     var rollSteps by remember(key) { mutableIntStateOf((roll * 2).toInt()) }
@@ -489,7 +511,7 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
                     val from = source ?: return@PillButton
                     keepFraming()
                     val window = frameWindow(f, viewer)
-                    val (w, h) = frameSize(image, v, window)
+                    val (w, h) = frameSize(image, v, window, if (mode == ViewMode.PANORAMA) MAX_PANORAMA else MAX_FRAME)
                     val stamp = java.text.SimpleDateFormat("HHmmss", java.util.Locale.ROOT).format(java.util.Date())
                     save("Framing ${w}x$h") {
                         val picked = ViewRenderer.render(image, model, v, w, h, window)
@@ -505,14 +527,17 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
     }
 }
 
-/** The ways of framing the sphere as an ordinary photo, and where each starts. */
-private enum class ViewMode(val label: Int, val fileTag: String, val projection: Projection) {
-    NORMAL(R.string.pano_mode_normal, "view", Projection.RECTILINEAR),
-    PLANET(R.string.pano_mode_planet, "planet", Projection.STEREOGRAPHIC),
-    TUNNEL(R.string.pano_mode_tunnel, "tunnel", Projection.STEREOGRAPHIC);
+/** The ways of framing the sphere as an ordinary photo, their formats, and where each starts. */
+private enum class ViewMode(val label: Int, val fileTag: String, val projection: Projection, val frames: List<Pair<String, Float>>) {
+    NORMAL(R.string.pano_mode_normal, "view", Projection.RECTILINEAR, FRAMES),
+    PANORAMA(R.string.pano_mode_panorama, "pano", Projection.CYLINDRICAL, PANORAMA_FRAMES),
+    PLANET(R.string.pano_mode_planet, "planet", Projection.STEREOGRAPHIC, FRAMES),
+    TUNNEL(R.string.pano_mode_tunnel, "tunnel", Projection.STEREOGRAPHIC, FRAMES);
 
     fun preset(from: ViewState): ViewState = when (this) {
         NORMAL -> from.copy(projection = projection, pitch = 0f, fov = 90f)
+        // The viewer keeps it level and as wide as a full turn across its band
+        PANORAMA -> from.copy(projection = projection, pitch = 0f, roll = 0f)
         // Straight down (positive pitch looks down) through a wide stereographic lens
         PLANET -> from.copy(projection = projection, pitch = HALF_PI, fov = 260f)
         TUNNEL -> from.copy(projection = projection, pitch = -HALF_PI, fov = 260f)
@@ -534,6 +559,13 @@ private val CONTROLS_HEIGHT = 232.dp
 private val FRAMES = listOf("16:9" to 16f / 9f, "4:3" to 4f / 3f, "1:1" to 1f, "9:16" to 9f / 16f)
 
 /**
+ * A panorama's formats: always a full turn across, so 2:1 spans about 57 degrees up and down from
+ * the horizon, 6:1 about 28.
+ */
+private val PANORAMA_FRAMES = listOf("2:1" to 2f, "3:1" to 3f, "4:1" to 4f, "6:1" to 6f)
+private const val PANORAMA_RATIO = 3f
+
+/**
  * The frame [f], on a viewer of size [viewer], as the renderer's window: centre and half size in
  * units of the view's half height, y up.
  */
@@ -549,9 +581,9 @@ private fun frameWindow(f: Rect, viewer: Size): FloatArray {
 
 /**
  * A framing's size: as much detail as the picture has in the middle of the view (its pixels per
- * radian there), at most [MAX_FRAME] on the long side.
+ * radian there), at most [maxSide] on the long side.
  */
-private fun frameSize(picture: Panorama, view: ViewState, window: FloatArray): Pair<Int, Int> {
+private fun frameSize(picture: Panorama, view: ViewState, window: FloatArray, maxSide: Double): Pair<Int, Int> {
     val perRadian = when (picture) {
         is DualFisheyeImage -> picture.side * 2 / (2 * Math.PI)
         is EquirectImage -> picture.bitmap.width / (2 * Math.PI)
@@ -559,14 +591,17 @@ private fun frameSize(picture: Panorama, view: ViewState, window: FloatArray): P
     var w = 2 * window[2] * view.scale() * perRadian
     var h = 2 * window[3] * view.scale() * perRadian
     val longest = maxOf(w, h)
-    if (longest > MAX_FRAME) {
-        w *= MAX_FRAME / longest
-        h *= MAX_FRAME / longest
+    if (longest > maxSide) {
+        w *= maxSide / longest
+        h *= maxSide / longest
     }
     return w.toInt().coerceAtLeast(320) to h.toInt().coerceAtLeast(320)
 }
 
 private const val MAX_FRAME = 4096.0
+
+/** A full-turn panorama has about twice a 360 photo's half width of detail across. */
+private const val MAX_PANORAMA = 8192.0
 
 /** Halves bigger than this are viewed at half size (well under any phone GPU's texture limit). */
 private const val MAX_SIDE = 8192

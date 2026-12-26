@@ -279,6 +279,7 @@
     <string name="phone_subtitle">Photos and videos saved by the app</string>
     <string name="phone_empty">Nothing saved yet: what you download or stitch goes in the %1$s folder.</string>
     <string name="pano_mode_normal">Normal</string>
+    <string name="pano_mode_panorama">Panorama</string>
     <string name="pano_mode_planet">Little planet</string>
     <string name="pano_mode_tunnel">Tunnel</string>
     <string name="pano_straighten">Straighten</string>
@@ -292,6 +293,7 @@
     <string name="pano_kind_360">360° photo</string>
     <string name="pano_kind_flat">Normal photo</string>
     <string name="pano_hint_flat">Drag the picture or the frame, pinch either to zoom.</string>
+    <string name="pano_hint_panorama">The whole turn, flat. Drag it sideways to choose what is in the middle.</string>
     <string name="pano_rotate_value">Rotate %1$+.1f°</string>
     <string name="pano_save_flat">Save photo</string>
     <string name="pano_saving_flat">Saving…</string>
