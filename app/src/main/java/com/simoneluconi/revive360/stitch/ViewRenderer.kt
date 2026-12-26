@@ -12,6 +12,13 @@ enum class Projection {
     RECTILINEAR,
     /** Stereographic: looking down it is the "little planet", looking up the "tunnel". */
     STEREOGRAPHIC,
+
+    /**
+     * Cylindrical: longitude straight across, one radian per unit, so a view can span a full turn
+     * without stretching its sides; vertical lines stay straight, and so does the horizon when the
+     * view looks level. The panorama.
+     */
+    CYLINDRICAL,
 }
 
 /**
@@ -35,6 +42,8 @@ data class ViewState(
     fun scale(): Float = when (projection) {
         Projection.RECTILINEAR -> tan(Math.toRadians(fov / 2.0)).toFloat()
         Projection.STEREOGRAPHIC -> tan(Math.toRadians(fov / 4.0)).toFloat()
+        // Rectilinear up and down the centre
+        Projection.CYLINDRICAL -> tan(Math.toRadians(fov / 2.0)).toFloat()
     }
 
     override fun equals(other: Any?): Boolean = other is ViewState && yaw == other.yaw && pitch == other.pitch &&
@@ -149,6 +158,8 @@ vec3 viewRay() {
     if (uProjection == 1) {
         float q = dot(p, p);
         r = vec3(2.0 * p, 1.0 - q) / (1.0 + q);
+    } else if (uProjection == 2) {
+        r = normalize(vec3(sin(p.x), p.y, cos(p.x)));
     } else {
         r = normalize(vec3(p, 1.0));
     }
