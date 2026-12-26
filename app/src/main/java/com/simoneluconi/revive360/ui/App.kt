@@ -1,5 +1,6 @@
 package com.simoneluconi.revive360.ui
 
+import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -86,6 +87,22 @@ class AppActions(
 enum class MessageKind { INFO, GOOD, BAD }
 
 val LocalActions = staticCompositionLocalOf<AppActions> { error("No AppActions") }
+
+/** The capture bar puts its shutter here while on screen, so the volume keys can press it too. */
+class ShutterRelay {
+    var trigger: (() -> Unit)? = null
+
+    /** Handles either volume key while the capture bar is on screen: fires once per press, consumes both directions. */
+    fun onKey(keyCode: Int, action: Int, repeat: Int): Boolean {
+        if (trigger == null || keyCode !in VOLUME_KEYS) return false
+        if (action == KeyEvent.ACTION_DOWN && repeat == 0) trigger?.invoke()
+        return true
+    }
+
+    private companion object {
+        val VOLUME_KEYS = setOf(KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_UP)
+    }
+}
 
 private data class Message(val text: String, val kind: MessageKind, val id: Long = System.nanoTime())
 
