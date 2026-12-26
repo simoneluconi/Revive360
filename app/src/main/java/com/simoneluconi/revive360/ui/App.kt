@@ -88,32 +88,20 @@ enum class MessageKind { INFO, GOOD, BAD }
 
 val LocalActions = staticCompositionLocalOf<AppActions> { error("No AppActions") }
 
-/**
- * The capture bar sets this while it is on screen: [owned] makes the volume keys the app's (consumed
- * even when the action is busy), [trigger] is the capture/record action while it is usable.
- */
+/** The capture bar puts its shutter here while on screen, so the volume keys can press it too. */
 class ShutterRelay {
-    var owned: Boolean = false
     var trigger: (() -> Unit)? = null
-}
 
-/**
- * Recognises the volume keys, consumes them while the capture bar is on screen, and fires the
- * capture/record action once per press when it is usable.
- */
-object ShutterKey {
-    private val KEYS = setOf(KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_UP)
+    /** Handles either volume key while the capture bar is on screen: fires once per press, consumes both directions. */
+    fun onKey(keyCode: Int, action: Int, repeat: Int): Boolean {
+        if (trigger == null || keyCode !in VOLUME_KEYS) return false
+        if (action == KeyEvent.ACTION_DOWN && repeat == 0) trigger?.invoke()
+        return true
+    }
 
-    fun isVolume(keyCode: Int): Boolean = keyCode in KEYS
-
-    fun consumes(volume: Boolean, owned: Boolean): Boolean = volume && owned
-
-    fun fires(volume: Boolean, down: Boolean, repeat: Int, usable: Boolean): Boolean =
-        volume && down && repeat == 0 && usable
-
-    /** The capture bar's action is usable: the shutter when idle, the record toggle unless a record change is in flight. */
-    fun usable(recordMode: Boolean, recording: Boolean, busy: Boolean, recordBusy: Boolean): Boolean =
-        if (recordMode || recording) !recordBusy else !busy
+    private companion object {
+        val VOLUME_KEYS = setOf(KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_UP)
+    }
 }
 
 private data class Message(val text: String, val kind: MessageKind, val id: Long = System.nanoTime())
