@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -33,7 +36,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -115,7 +117,6 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
     val colors = LocalAppColors.current
     val resources = LocalResources.current
     val context = LocalContext.current
-    val view = LocalView.current
     val scope = rememberCoroutineScope()
     val model = remember { DualFisheye() }
     val edits = remember { PanoramaEdits(context) }
@@ -205,10 +206,7 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
     }
 
     BackHandler(enabled = full) { full = false }
-    DisposableEffect(full) {
-        systemBars(view, show = !full)
-        onDispose { systemBars(view, show = true) }
-    }
+    FullScreen(full)
     // Leaving keeps the framing as it was left
     DisposableEffect(key) { onDispose { keepFraming() } }
     LaunchedEffect(source, attempt) {
@@ -311,7 +309,8 @@ private fun PanoramaContent(source: PanoramaSource?, fallbackTitle: String) {
             RoundIconButton(
                 if (full) AppIcons.Close else AppIcons.Expand,
                 label = stringResource(R.string.pano_full),
-                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
+                // Full screen draws under the cutout: the button stays clear of it
+                modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(10.dp),
                 background = Color.Black.copy(alpha = 0.45f),
                 tint = Color.White,
                 size = 40.dp,
