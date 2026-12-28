@@ -16,7 +16,6 @@ import android.opengl.EGLContext
 import android.opengl.EGLDisplay
 import android.opengl.EGLExt
 import android.opengl.EGLSurface
-import android.opengl.GLES11Ext
 import android.opengl.GLES30
 import android.os.Handler
 import android.os.HandlerThread
@@ -276,73 +275,21 @@ class VideoStitcher(
 }
 
 /**
- * The GL side of [VideoStitcher], with the encoder's surface current: copies a decoded frame's two
- * halves into mipmapped textures, then draws the panorama.
+ * The GL side of [VideoStitcher], with the encoder's surface current: the decoded frame's two lenses
+ * ([LensTextures]), then the panorama.
  */
-private class FrameRenderer(private val side: Int, private val outWidth: Int, private val outHeight: Int) {
-    val oesTexture: Int
-    private val front: Int
-    private val back: Int
-    private val fbo: Int
-    private val copy = Gl.program(Gl.FULLSCREEN_VERTEX, COPY)
+private class FrameRenderer(side: Int, private val outWidth: Int, private val outHeight: Int) {
+    val oesTexture = LensTextures.externalTexture()
+    private val lenses = LensTextures(side)
     private val stitch = Gl.program(Gl.FULLSCREEN_VERTEX, Stitcher.FRAGMENT)
     private val binding = SphereBinding(stitch)
-    private val copyMatrix = GLES30.glGetUniformLocation(copy, "uTexMatrix")
-    private val copyFrame = GLES30.glGetUniformLocation(copy, "uFrame")
-    private val copyHalf = GLES30.glGetUniformLocation(copy, "uHalf")
-    private val copySide = GLES30.glGetUniformLocation(copy, "uSide")
-
-    init {
-        val ids = IntArray(3)
-        GLES30.glGenTextures(3, ids, 0)
-        oesTexture = ids[0]
-        front = ids[1]
-        back = ids[2]
-        GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexture)
-        GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
-        GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
-        GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
-        GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
-        // Every level down to 1 pixel: the seam blend reads level 5
-        val levels = 32 - Integer.numberOfLeadingZeros(side)
-        for (texture in intArrayOf(front, back)) {
-            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
-            GLES30.glTexStorage2D(GLES30.GL_TEXTURE_2D, levels, GLES30.GL_RGBA8, side, side)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
-        }
-        val f = IntArray(1)
-        GLES30.glGenFramebuffers(1, f, 0)
-        fbo = f[0]
-        Gl.check("video renderer setup")
-    }
 
     fun draw(texMatrix: FloatArray, model: DualFisheye, gains: FloatArray) {
-        // The two halves, row 0 the top of the frame (as the stitcher reads a picture's halves)
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
-        GLES30.glViewport(0, 0, side, side)
-        GLES30.glUseProgram(copy)
-        GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
-        GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexture)
-        GLES30.glUniform1i(copyFrame, 2)
-        GLES30.glUniformMatrix4fv(copyMatrix, 1, false, texMatrix, 0)
-        GLES30.glUniform1f(copySide, side.toFloat())
-        for ((texture, offset) in listOf(front to 0f, back to 0.5f)) {
-            GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, texture, 0)
-            GLES30.glUniform1f(copyHalf, offset)
-            GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
-        }
-        for (texture in intArrayOf(front, back)) {
-            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
-            GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D)
-        }
+        lenses.update(oesTexture, texMatrix)
         // The panorama, into the encoder's surface
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
         GLES30.glViewport(0, 0, outWidth, outHeight)
         GLES30.glUseProgram(stitch)
-        binding.bind(model, front, back, gains)
+        binding.bind(model, lenses.front, lenses.back, gains)
         GLES30.glUniform2f(GLES30.glGetUniformLocation(stitch, "uOutSize"), outWidth.toFloat(), outHeight.toFloat())
         GLES30.glUniform1f(GLES30.glGetUniformLocation(stitch, "uRow0"), 0f)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(stitch, "uFlip"), 1f)
@@ -352,28 +299,9 @@ private class FrameRenderer(private val side: Int, private val outWidth: Int, pr
     }
 
     fun release() {
-        GLES30.glDeleteFramebuffers(1, intArrayOf(fbo), 0)
-        GLES30.glDeleteTextures(3, intArrayOf(oesTexture, front, back), 0)
-        GLES30.glDeleteProgram(copy)
+        lenses.release()
+        GLES30.glDeleteTextures(1, intArrayOf(oesTexture), 0)
         GLES30.glDeleteProgram(stitch)
-    }
-
-    private companion object {
-        /** One half of the decoded frame, upright: target row 0 is the frame's top. */
-        const val COPY = """#version 300 es
-#extension GL_OES_EGL_image_external_essl3 : require
-precision highp float;
-uniform samplerExternalOES uFrame;
-uniform mat4 uTexMatrix;
-uniform float uHalf;
-uniform float uSide;
-out vec4 color;
-void main() {
-    vec2 p = gl_FragCoord.xy / uSide;
-    vec2 st = vec2(uHalf + 0.5 * p.x, 1.0 - p.y);
-    color = vec4(texture(uFrame, (uTexMatrix * vec4(st, 0.0, 1.0)).xy).rgb, 1.0);
-}
-"""
     }
 }
 
