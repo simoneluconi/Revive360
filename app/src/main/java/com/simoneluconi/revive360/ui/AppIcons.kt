@@ -45,6 +45,7 @@ object AppIcons {
     val Gallery = icon(
         "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
     )
+    val Bluetooth = icon("M7 7.5l10 9-5 4.5V3l5 4.5-10 9")
     val Wifi = icon(
         "M2.5 9a14 14 0 0 1 19 0", "M5.5 12.5a9.5 9.5 0 0 1 13 0", "M8.5 16a5 5 0 0 1 7 0",
         circle(12f, 19f, 0.6f),
