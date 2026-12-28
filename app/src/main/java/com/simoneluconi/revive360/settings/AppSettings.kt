@@ -48,6 +48,15 @@ class AppSettings(context: Context) {
     /** The camera stands upside down (hung from a ceiling, a pole held below): the live view turns it back. */
     val liveUpsideDown: StateFlow<Boolean> = _liveUpsideDown.asStateFlow()
 
+    private val _saveFolder = MutableStateFlow(
+        SaveFolder(
+            enumOr(prefs.getString(SAVE_PLACE, null), SavePlace.SEPARATE),
+            prefs.getString(SAVE_NAME, null)?.let(SaveFolder::cleanName) ?: SaveFolder.DEFAULT_NAME,
+        )
+    )
+    /** Where downloads and what is made on the phone are saved. */
+    val saveFolder: StateFlow<SaveFolder> = _saveFolder.asStateFlow()
+
     private val _devHost = MutableStateFlow(prefs.getString(DEV_HOST, null))
     /**
      * Debug builds only: "host:port" of a camera server reached over the phone's normal network
@@ -80,6 +89,11 @@ class AppSettings(context: Context) {
         prefs.edit { putBoolean(LIVE_UPSIDE_DOWN, on) }
     }
 
+    fun setSaveFolder(folder: SaveFolder) {
+        _saveFolder.value = folder
+        prefs.edit { putString(SAVE_PLACE, folder.place.name).putString(SAVE_NAME, folder.name) }
+    }
+
     fun setDevHost(host: String?) {
         val value = host?.trim()?.takeIf { it.isNotEmpty() }
         _devHost.value = value
@@ -93,6 +107,8 @@ class AppSettings(context: Context) {
         const val LIVE_LOOK = "live_look"
         const val LIVE_UPSIDE_DOWN = "live_upside_down"
         const val DEV_HOST = "dev_host"
+        const val SAVE_PLACE = "save_place"
+        const val SAVE_NAME = "save_name"
 
         inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
             enumValues<T>().firstOrNull { it.name == name } ?: default

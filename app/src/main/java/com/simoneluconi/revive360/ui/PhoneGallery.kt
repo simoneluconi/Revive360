@@ -58,7 +58,7 @@ fun PhoneGallery(modifier: Modifier = Modifier) {
     when {
         list == null -> Box(modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { Spinner() }
         list.isEmpty() -> Card(modifier.fillMaxWidth()) {
-            Label(stringResource(R.string.phone_empty, MediaSaver.FOLDER), color = colors.text2)
+            Label(stringResource(R.string.phone_empty, MediaSaver.folder(context).label), color = colors.text2)
         }
         else -> LazyVerticalGrid(
             columns = GridCells.Adaptive(160.dp),

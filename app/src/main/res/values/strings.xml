@@ -5,6 +5,7 @@
     <!-- Generic -->
     <string name="back">Back</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
     <string name="action_refresh">Refresh</string>
     <string name="action_retry">Try again</string>
     <string name="camera_generic">Gear 360</string>
@@ -253,6 +254,17 @@
     <string name="settings_accent">Accent</string>
     <string name="settings_haptics">Vibration on touch</string>
     <string name="settings_support">Support</string>
+    <string name="settings_saving">Saving</string>
+    <string name="save_folder">Save to</string>
+    <string name="save_folder_separate">%1$s and %2$s</string>
+    <string name="save_folder_title">Where to save</string>
+    <string name="save_place_separate">Pictures and Movies</string>
+    <string name="save_place_dcim">DCIM</string>
+    <string name="save_folder_name">Folder name</string>
+    <string name="save_folder_where">Photos go to %1$s, videos to %2$s, RAW files to %3$s.</string>
+    <string name="save_folder_where_together">Photos and videos go to %1$s, RAW files to %2$s.</string>
+    <string name="save_folder_invalid">A folder name, without a dot first or any of / \\ : * ? \" &lt; &gt; |</string>
+    <string name="save_folder_kept">What is already saved stays where it is and still shows in the app.</string>
     <string name="settings_developer">Developer</string>
     <string name="dev_host_text">Talk to a camera server on this network (the PC simulator) instead of the camera\'s Wi-Fi.</string>
     <string name="dev_host_use">Use</string>

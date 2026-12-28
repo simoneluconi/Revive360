@@ -9,7 +9,7 @@ import android.util.Size
 import com.simoneluconi.revive360.protocol.FileKind
 import java.io.File
 
-/** A picture or video the app saved on the phone (the "Revive360" folders of [MediaSaver]). */
+/** A picture or video the app saved on the phone (in the folders of [MediaSaver]). */
 data class PhoneItem(
     val uri: Uri,
     val name: String,
@@ -50,7 +50,8 @@ object PhoneMedia {
             )
             context.contentResolver.query(
                 collection, projection,
-                "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", arrayOf("%/${MediaSaver.FOLDER}/%"),
+                // Whatever folder it went to: the settings may have named another since
+                "${MediaStore.MediaColumns.OWNER_PACKAGE_NAME} = ?", arrayOf(context.packageName),
                 null,
             )?.use { c ->
                 while (c.moveToNext()) {
