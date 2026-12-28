@@ -202,7 +202,7 @@ fun Modifier.holdable(enabled: Boolean = true, onDown: () -> Unit, onUp: () -> U
 fun Card(
     modifier: Modifier = Modifier,
     color: Color = LocalAppColors.current.surface,
-    padding: PaddingValues = PaddingValues(18.dp),
+    padding: PaddingValues = PaddingValues(20.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(

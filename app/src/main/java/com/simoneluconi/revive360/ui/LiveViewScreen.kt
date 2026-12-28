@@ -322,7 +322,11 @@ fun LiveViewScreen() {
           if (full) shootRow(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 32.dp))
         }
         if (full) return@ScreenScaffold
-        shootRow(Modifier)
+        if (caps != null && (caps.captureModes.isNotEmpty() || caps.record)) {
+            Spacer(Modifier.height(8.dp))
+            shootRow(Modifier)
+            Spacer(Modifier.height(8.dp))
+        }
         val problem = error
         if (shot != Shot.NONE) {
             Label(
