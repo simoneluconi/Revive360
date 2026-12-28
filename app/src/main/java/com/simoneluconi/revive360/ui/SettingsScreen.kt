@@ -57,6 +57,7 @@ fun SettingsScreen() {
     val theme by app.settings.theme.collectAsStateWithLifecycle()
     val accent by app.settings.accent.collectAsStateWithLifecycle()
     val haptics by app.settings.haptics.collectAsStateWithLifecycle()
+    val volumeShutter by app.settings.volumeShutter.collectAsStateWithLifecycle()
     val camera by app.store.camera.collectAsStateWithLifecycle()
     val cameras by app.store.cameras.collectAsStateWithLifecycle()
     val state by app.controller.state.collectAsStateWithLifecycle()
@@ -172,6 +173,11 @@ fun SettingsScreen() {
             SettingRow(title = stringResource(R.string.settings_haptics), trailing = {
                 Toggle(haptics, app.settings::setHaptics)
             })
+            SettingRow(
+                title = stringResource(R.string.settings_volume_shutter),
+                subtitle = stringResource(R.string.settings_volume_shutter_hint),
+                trailing = { Toggle(volumeShutter, app.settings::setVolumeShutter) },
+            )
         }
 
         LanguageSection()

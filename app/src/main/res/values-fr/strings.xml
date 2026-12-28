@@ -251,6 +251,8 @@
     <string name="theme_dark">Sombre</string>
     <string name="settings_accent">Couleur d\'accent</string>
     <string name="settings_haptics">Vibration au toucher</string>
+    <string name="settings_volume_shutter">Déclencher avec les touches de volume</string>
+    <string name="settings_volume_shutter_hint">Sur la page de la caméra, les touches de volume prennent une photo ou lancent et arrêtent l\'enregistrement, et l\'écran reste allumé</string>
     <string name="settings_support">Assistance</string>
     <string name="settings_saving">Enregistrement des fichiers</string>
     <string name="save_folder">Enregistrer dans</string>

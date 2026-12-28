@@ -254,6 +254,8 @@
     <string name="theme_dark">Dark</string>
     <string name="settings_accent">Accent</string>
     <string name="settings_haptics">Vibration on touch</string>
+    <string name="settings_volume_shutter">Volume keys shoot</string>
+    <string name="settings_volume_shutter_hint">On the camera page the phone\'s volume keys take a photo or start and stop a recording, and the screen stays on</string>
     <string name="settings_support">Support</string>
     <string name="settings_saving">Saving</string>
     <string name="save_folder">Save to</string>

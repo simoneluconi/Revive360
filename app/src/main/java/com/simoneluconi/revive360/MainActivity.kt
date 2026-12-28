@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -54,6 +55,9 @@ class MainActivity : ComponentActivity() {
             AppRoot(app = app, findCamera = ::findCamera)
         }
     }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        app.shutter.onKey(event.keyCode, event.action, event.repeatCount) || super.dispatchKeyEvent(event)
 
     /** The system's chooser for the camera's Wi-Fi: [onResult] gets how it ended. */
     private fun findCamera(onResult: (CompanionWifi.Choice) -> Unit) {

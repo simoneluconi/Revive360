@@ -252,6 +252,8 @@
     <string name="theme_dark">Scuro</string>
     <string name="settings_accent">Colore</string>
     <string name="settings_haptics">Vibrazione al tocco</string>
+    <string name="settings_volume_shutter">Scatto con i tasti del volume</string>
+    <string name="settings_volume_shutter_hint">Nella pagina della fotocamera i tasti del volume scattano una foto o avviano e fermano la registrazione, e lo schermo resta acceso</string>
     <string name="settings_support">Assistenza</string>
     <string name="settings_saving">Salvataggio</string>
     <string name="save_folder">Salva in</string>

@@ -38,6 +38,10 @@ class AppSettings(context: Context) {
     private val _haptics = MutableStateFlow(prefs.getBoolean(HAPTICS, true))
     val haptics: StateFlow<Boolean> = _haptics.asStateFlow()
 
+    private val _volumeShutter = MutableStateFlow(prefs.getBoolean(VOLUME_SHUTTER, false))
+    /** The phone's volume keys shoot from the camera page (the phone as a remote); off by default. */
+    val volumeShutter: StateFlow<Boolean> = _volumeShutter.asStateFlow()
+
     private val _liveLook = MutableStateFlow(
         LiveLook.entries.firstOrNull { it.name == prefs.getString(LIVE_LOOK, null) } ?: LiveLook.NATURAL,
     )
@@ -79,6 +83,11 @@ class AppSettings(context: Context) {
         prefs.edit { putBoolean(HAPTICS, on) }
     }
 
+    fun setVolumeShutter(on: Boolean) {
+        _volumeShutter.value = on
+        prefs.edit { putBoolean(VOLUME_SHUTTER, on) }
+    }
+
     fun setLiveLook(look: LiveLook) {
         _liveLook.value = look
         prefs.edit { putString(LIVE_LOOK, look.name) }
@@ -104,6 +113,7 @@ class AppSettings(context: Context) {
         const val THEME = "theme"
         const val ACCENT = "accent"
         const val HAPTICS = "haptics"
+        const val VOLUME_SHUTTER = "volume_shutter"
         const val LIVE_LOOK = "live_look"
         const val LIVE_UPSIDE_DOWN = "live_upside_down"
         const val DEV_HOST = "dev_host"
