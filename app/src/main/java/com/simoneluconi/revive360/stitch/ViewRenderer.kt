@@ -20,6 +20,13 @@ enum class Projection {
      * slight bend in horizontal lines away from the centre. For wide views.
      */
     PANNINI,
+
+    /**
+     * Cylindrical: longitude straight across, one radian per unit, so a view can span a full turn
+     * without stretching its sides; vertical lines stay straight, and so does the horizon when the
+     * view looks level. The panorama.
+     */
+    CYLINDRICAL,
 }
 
 /**
@@ -45,6 +52,7 @@ data class ViewState(
         Projection.STEREOGRAPHIC -> tan(Math.toRadians(fov / 4.0)).toFloat()
         // Rectilinear up and down the centre
         Projection.PANNINI -> tan(Math.toRadians(fov / 2.0)).toFloat()
+        Projection.CYLINDRICAL -> tan(Math.toRadians(fov / 2.0)).toFloat()
     }
 
     override fun equals(other: Any?): Boolean = other is ViewState && yaw == other.yaw && pitch == other.pitch &&
@@ -191,6 +199,8 @@ vec3 viewRay() {
     } else if (uProjection == 2) {
         // Pannini, d = 1: x = 2 tan(lon / 2), y = tan(lat) (1 + x^2 / 4)
         r = normalize(vec3(p, 1.0 - p.x * p.x * 0.25));
+    } else if (uProjection == 3) {
+        r = normalize(vec3(sin(p.x), p.y, cos(p.x)));
     } else {
         r = normalize(vec3(p, 1.0));
     }

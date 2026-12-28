@@ -89,6 +89,7 @@
     <string name="liveview_look_classic">Classica</string>
     <string name="liveview_look_natural_hint">Naturale: una vista ampia; le linee verticali restano dritte e i lati quasi non si allungano.</string>
     <string name="liveview_look_classic_hint">Classica: come una normale fotocamera; ogni linea dritta resta dritta, ma su uno schermo largo i lati si allungano.</string>
+    <string name="liveview_look_panorama_hint">Panorama: tutto il giro, in piano, con l\'orizzonte al centro; trascinalo di lato per scegliere cosa sta al centro. La fotocamera scatta comunque una foto 360: aprila, poi Foto normale e Panorama, per salvarla così.</string>
     <string name="liveview_look_planet_hint">Pianetino: guardando dritto in basso, tutta la scena avvolta intorno alla fotocamera. Meglio su un treppiede, lontano dagli oggetti: ciò che è vicino mostra la giunzione tra le lenti.</string>
     <string name="liveview_lenses">Due lenti</string>
     <string name="liveview_hint_full">Tocca l\'immagine per lo schermo intero.</string>
@@ -293,6 +294,7 @@
     <string name="phone_subtitle">Foto e video salvati dall\'app</string>
     <string name="phone_empty">Ancora niente: quello che scarichi o unisci finisce nella cartella %1$s.</string>
     <string name="pano_mode_normal">Normale</string>
+    <string name="pano_mode_panorama">Panorama</string>
     <string name="pano_mode_planet">Pianetino</string>
     <string name="pano_mode_tunnel">Tunnel</string>
     <string name="pano_straighten">Raddrizza</string>
@@ -306,6 +308,7 @@
     <string name="pano_kind_360">Foto 360°</string>
     <string name="pano_kind_flat">Foto normale</string>
     <string name="pano_hint_flat">Trascina la foto o la cornice, pizzica l\'una o l\'altra per lo zoom.</string>
+    <string name="pano_hint_panorama">Tutto il giro, in piano. Trascinalo di lato per scegliere cosa sta al centro.</string>
     <string name="pano_rotate_value">Ruota %1$+.1f°</string>
     <string name="pano_save_flat">Salva foto</string>
     <string name="pano_saving_flat">Salvataggio…</string>

@@ -8,6 +8,7 @@ import android.opengl.GLSurfaceView
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
+import androidx.compose.ui.geometry.Rect
 import com.simoneluconi.revive360.stitch.DualFisheye
 import com.simoneluconi.revive360.stitch.LensGains
 import com.simoneluconi.revive360.stitch.LensTextures
@@ -72,6 +73,17 @@ class PanoramaView(context: Context, private val model: DualFisheye) : GLSurface
     /** Where a double tap goes back to. */
     @Volatile var home: ViewState = ViewState()
 
+    /**
+     * A cylindrical view is a panorama, shown whole: a full turn across a band of this ratio
+     * (width to height), as wide as the view takes, black above and below. It neither zooms nor
+     * tilts: its field of view follows from the band (see [panoramaBand]).
+     */
+    @Volatile var panoramaRatio: Float = 3f
+        set(value) {
+            field = value
+            setView(view)
+        }
+
     init {
         setEGLContextClientVersion(3)
         preserveEGLContextOnPause = true
@@ -88,7 +100,7 @@ class PanoramaView(context: Context, private val model: DualFisheye) : GLSurface
             override fun onDrawFrame(gl: GL10?) {
                 GLES30.glClearColor(0f, 0f, 0f, 1f)
                 GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
-                if (surfaceTexture != null) drawLive() else image?.let { renderer.draw(it, width, height, view) }
+                if (surfaceTexture != null) drawLive() else image?.let { picture -> inBand { renderer.draw(picture, width, height, view) } }
             }
         })
         renderMode = RENDERMODE_WHEN_DIRTY
@@ -179,7 +191,18 @@ class PanoramaView(context: Context, private val model: DualFisheye) : GLSurface
                 preview.recycle()
             }
         }
-        renderer.drawLenses(current, gains, width, height, liveView(view, width, height))
+        inBand { renderer.drawLenses(current, gains, width, height, liveView(view, width, height)) }
+    }
+
+    // GL thread: [draw] clipped to a panorama's band (see [panoramaRatio]), or as it is
+    private inline fun inBand(draw: () -> Unit) {
+        if (view.projection != Projection.CYLINDRICAL) return draw()
+        // GL counts rows from the bottom: the band is centred anyway
+        val band = panoramaBand(width.toFloat(), height.toFloat(), panoramaRatio)
+        GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
+        GLES30.glScissor(band.left.toInt(), band.top.toInt(), band.width.toInt(), band.height.toInt())
+        draw()
+        GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
     }
 
     override fun onDetachedFromWindow() {
@@ -197,25 +220,39 @@ class PanoramaView(context: Context, private val model: DualFisheye) : GLSurface
      * wide stretches its sides out like a fisheye; this way landscape shows what portrait shows, turned.
      */
     private fun liveView(v: ViewState, width: Int, height: Int): ViewState {
-        if (width <= height || height <= 0) return v
+        // A panorama is a full turn across its band whatever the screen
+        if (width <= height || height <= 0 || v.projection == Projection.CYLINDRICAL) return v
         val shrink = height.toDouble() / width
         val fov = when (v.projection) {
             Projection.RECTILINEAR -> 2 * atan(tan(Math.toRadians(v.fov / 2.0)) * shrink)
             Projection.STEREOGRAPHIC -> 4 * atan(tan(Math.toRadians(v.fov / 4.0)) * shrink)
             // Across, Pannini spans 2 tan(fov / 4) each side
             Projection.PANNINI -> 2 * atan(2 * tan(Math.toRadians(v.fov / 4.0)) * shrink)
+            Projection.CYLINDRICAL -> Math.toRadians(v.fov.toDouble())
         }
         return v.copy(fov = Math.toDegrees(fov).toFloat())
     }
 
     fun setView(state: ViewState) {
-        view = state
+        view = fitted(state)
         requestRender()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        setView(view)
+    }
+
+    /** [state], a cylindrical one level and with a full turn across its band. */
+    private fun fitted(state: ViewState): ViewState {
+        if (state.projection != Projection.CYLINDRICAL || width <= 0 || height <= 0) return state
+        val band = panoramaBand(width.toFloat(), height.toFloat(), panoramaRatio)
+        return state.copy(pitch = 0f, roll = 0f, fov = panoramaFov(band.width, height.toFloat()))
     }
 
     private val scale = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
         override fun onScale(detector: ScaleGestureDetector): Boolean {
-            if (!lookable) return false
+            if (!lookable || view.projection == Projection.CYLINDRICAL) return false
             val (min, max) = fovRange(view.projection)
             setView(view.copy(fov = (view.fov / detector.scaleFactor).coerceIn(min, max)))
             return true
@@ -234,6 +271,12 @@ class PanoramaView(context: Context, private val model: DualFisheye) : GLSurface
             if (!lookable) return false
             // The picture follows the finger: one screen height turns by about the field of view
             val v = view
+            if (v.projection == Projection.CYLINDRICAL) {
+                // A panorama turns only, a full turn across its band
+                val band = panoramaBand(width.toFloat(), height.toFloat(), panoramaRatio)
+                setView(v.copy(yaw = v.yaw + dx * TWO_PI / band.width.coerceAtLeast(1f)))
+                return true
+            }
             val shown = if (liveWanted != null) liveView(v, width, height) else v
             val perPixel = 2f * tan(Math.toRadians(minOf(shown.fov, 120f) / 2.0).toFloat()) / height.coerceAtLeast(1)
             val maxPitch = if (v.projection == Projection.STEREOGRAPHIC) HALF_PI else MAX_PITCH
@@ -264,6 +307,7 @@ class PanoramaView(context: Context, private val model: DualFisheye) : GLSurface
         private const val GAINS_EVERY = 90L
         private const val GAINS_FIRST = 4L
         private const val HALF_PI = (Math.PI / 2).toFloat()
+        private const val TWO_PI = (Math.PI * 2).toFloat()
         private val MAX_PITCH = Math.toRadians(89.0).toFloat()
 
         /** Field of view limits, degrees: a stereographic view goes well past 180. */
@@ -271,6 +315,22 @@ class PanoramaView(context: Context, private val model: DualFisheye) : GLSurface
             Projection.RECTILINEAR -> 20f to 120f
             Projection.STEREOGRAPHIC -> 60f to 320f
             Projection.PANNINI -> 20f to 150f
+            // Set by the view itself (see [panoramaRatio])
+            Projection.CYLINDRICAL -> 1f to 179f
         }
+
+        /** Where a panorama of [ratio] sits on a view of [width] x [height]: centred, as wide as fits. */
+        fun panoramaBand(width: Float, height: Float, ratio: Float): Rect {
+            val w = minOf(width, height * ratio)
+            val h = w / ratio
+            return Rect((width - w) / 2, (height - h) / 2, (width + w) / 2, (height + h) / 2)
+        }
+
+        /**
+         * The field of view (degrees, up and down the view of [viewHeight]) that puts a full turn
+         * across [bandWidth]: across a cylindrical view, one unit of its half height is one radian.
+         */
+        fun panoramaFov(bandWidth: Float, viewHeight: Float): Float =
+            Math.toDegrees(2 * atan(Math.PI * viewHeight / bandWidth)).toFloat()
     }
 }
