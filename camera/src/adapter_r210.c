@@ -301,8 +301,7 @@ static int r210_capture(adapter_t *a, int mode, const char *quality,
             return -1;
         }
     }
-    if (raw_saving())
-        raw_arm();   /* the still's recipe reads the flag when it is built */
+    raw_sync();   /* the still's recipe reads the flag when it is built */
     if (shim_plugin("shot", reply, sizeof reply) < 0) {
         snprintf(err, errlen, "%s", reply);
         return -1;

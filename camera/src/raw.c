@@ -10,6 +10,11 @@
  *  - the dump flag is RTOS RAM, cleared at every boot and when its capture back
  *    end restarts: a thread watches it and re-arms it, and so does every still
  *    taken through us;
+ *  - the flag and rawfix are left alone while the live view streams: on the
+ *    R210, a mode change and then "ssifdump on" during the stream restarted the
+ *    camera (2026-12-28, also before the release fix of issue #8). A still needs
+ *    the live view closed anyway, so a change made meanwhile reaches the RTOS
+ *    after it, from the thread or before the still. One RTOS call at a time;
  *  - the plugin's rawfix makes the rear lens's file come out under its name;
  *  - the RTOS writes the dumps into the card root, row by row: once complete
  *    they move to DCIM/RAW, named after the shot's JPEG.
@@ -51,6 +56,8 @@
 
 static const raw_camera_t *g_raw_cam;
 static char g_raw_save_path[300];
+/* rawfix and the flag's st calls, one at a time (the thread and a request) */
+static pthread_mutex_t g_raw_mu = PTHREAD_MUTEX_INITIALIZER;
 
 /* One 32-bit word of the RTOS's RAM (mapped 1:1 in /dev/mem): read into *now,
  * and written with "set" when it holds "old". 0, or -1 when it cannot be mapped. */
@@ -128,16 +135,29 @@ static void raw_st(int on)
     LOGI("%s: RAW dump flag %s -> rc=%d", g_raw_cam->tag, on ? "on" : "off", rc);
 }
 
-/* rawfix, and the dump flag on unless it reads on already */
-void raw_arm(void)
+/* rawfix, and the dump flag on unless it reads on already; g_raw_mu held */
+static void raw_arm_locked(void)
 {
     char reply[256];
-    if (!g_raw_cam)
-        return;
     if (shim_plugin("rawfix", reply, sizeof reply) < 0)
         LOGW("%s: rawfix: %s", g_raw_cam->tag, reply);
     if (raw_flag() != 1)
         raw_st(1);
+}
+
+/* The dump flag as the setting wants it: armed while saving, off otherwise
+ * (an "off" made during the live view leaves it on until now). Before a still,
+ * with the live view closed. */
+void raw_sync(void)
+{
+    if (!g_raw_cam)
+        return;
+    pthread_mutex_lock(&g_raw_mu);
+    if (raw_saving())
+        raw_arm_locked();
+    else if (raw_flag() == 1)
+        raw_st(0);
+    pthread_mutex_unlock(&g_raw_mu);
 }
 
 int raw_set(int on, char *err, size_t errlen)
@@ -150,11 +170,13 @@ int raw_set(int on, char *err, size_t errlen)
             return -1;
         }
         fclose(f);
-        raw_arm();
     } else {
         unlink(g_raw_save_path);
-        raw_st(0);
     }
+    if (g_liveview)
+        LOGI("%s: RAW %s: the dump flag follows once the live view is off", g_raw_cam->tag, on ? "on" : "off");
+    else
+        raw_sync();
     return 0;
 }
 
@@ -267,7 +289,9 @@ static void *raw_thread(void *arg)
         if (on != was)
             LOGI("%s: RAW saving %s", g_raw_cam->tag, on ? "on" : "off");
         was = on;
-        if (on) {
+        if (g_liveview) {
+            /* the RTOS is left alone while the stream runs (see the top) */
+        } else if (on) {
             int64_t now = now_ms_mono();
             int flag = raw_flag();
             /* A cleared flag right away; rawfix (the camera app may have
@@ -275,9 +299,14 @@ static void *raw_thread(void *arg)
             if (flag == 0 || !refreshed || now - refreshed >= RAW_REFRESH_MS) {
                 if (flag == 0)
                     LOGI("%s: RAW dump flag found off", g_raw_cam->tag);
-                raw_arm();
+                pthread_mutex_lock(&g_raw_mu);
+                raw_arm_locked();
+                pthread_mutex_unlock(&g_raw_mu);
                 refreshed = now;
             }
+        } else if (raw_flag() == 1) {
+            LOGI("%s: RAW dump flag found on", g_raw_cam->tag);   /* an "off" made during the live view */
+            raw_sync();
         }
         raw_collect(a);   /* also the dumps of a shot taken before "off" */
         sleep_ms(RAW_PERIOD_MS);

@@ -135,8 +135,8 @@ static int c200_capture(adapter_t *a, int mode, const char *quality,
         return -1;
     }
     LOGI("c200: capture via dfms (%s mode)", factory ? "factory" : "normal");
-    if (!factory && raw_saving())
-        raw_arm();   /* the still's recipe reads the flag when it is built */
+    if (!factory)
+        raw_sync();   /* the still's recipe reads the flag when it is built */
     /* Factory mode only: 360 photo mode, and the live view asked once (dfms
      * `capture still` needs a live pipeline, Test 2). In normal mode both are
      * there already, and `st app mode_360` has no visible effect anyway. */

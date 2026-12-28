@@ -166,7 +166,7 @@ typedef struct {
 } raw_camera_t;
 int  raw_init(const adapter_t *a, const raw_camera_t *cam);  /* 0 = RAW offered: its thread runs */
 int  raw_saving(void);
-void raw_arm(void);
+void raw_sync(void);   /* the dump flag as the setting wants it: before a still */
 int  raw_set(int on, char *err, size_t errlen);
 
 #endif
