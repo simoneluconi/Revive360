@@ -346,7 +346,7 @@
     <string name="video_quality_light">Small file</string>
     <string name="video_quality_light_hint">To send or share, sharp enough on a phone</string>
     <string name="video_quality_balanced">Balanced</string>
-    <string name="video_quality_balanced_hint">4K, good for most uses</string>
+    <string name="video_quality_balanced_hint">Up to 4K, good for most uses</string>
     <string name="video_quality_best">Best quality</string>
     <string name="video_quality_best_hint">Full camera resolution, the biggest file</string>
     <string name="video_level">Level the horizon</string>

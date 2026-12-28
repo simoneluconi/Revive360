@@ -338,7 +338,7 @@
     <string name="video_quality_light">Fichier léger</string>
     <string name="video_quality_light_hint">Pour envoyer ou partager, net sur un téléphone</string>
     <string name="video_quality_balanced">Équilibrée</string>
-    <string name="video_quality_balanced_hint">4K, convient presque toujours</string>
+    <string name="video_quality_balanced_hint">Jusqu’à la 4K, convient presque toujours</string>
     <string name="video_quality_best">Qualité maximale</string>
     <string name="video_quality_best_hint">Pleine résolution de la caméra, le plus gros fichier</string>
     <string name="video_estimate_note">Les tailles sont des estimations : les scènes chargées et en mouvement pèsent un peu plus.</string>

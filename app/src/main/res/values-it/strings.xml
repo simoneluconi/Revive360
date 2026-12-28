@@ -340,7 +340,7 @@
     <string name="video_quality_light">File leggero</string>
     <string name="video_quality_light_hint">Da inviare o condividere, nitido su un telefono</string>
     <string name="video_quality_balanced">Bilanciata</string>
-    <string name="video_quality_balanced_hint">4K, va bene quasi sempre</string>
+    <string name="video_quality_balanced_hint">Fino al 4K, va bene quasi sempre</string>
     <string name="video_quality_best">Qualità massima</string>
     <string name="video_quality_best_hint">Piena risoluzione della fotocamera, il file più grande</string>
     <string name="video_level">Raddrizza l\'orizzonte</string>
