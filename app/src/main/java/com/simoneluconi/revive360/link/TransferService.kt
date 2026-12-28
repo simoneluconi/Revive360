@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import com.simoneluconi.revive360.EventLog
 import com.simoneluconi.revive360.R
+import com.simoneluconi.revive360.settings.AppLanguages
 
 /**
  * Keeps the app a foreground process while files come from the camera ([CameraController] starts it
@@ -17,6 +18,11 @@ import com.simoneluconi.revive360.R
  * long download, or a batch of DNGs, once the app is in the background. It does no work itself.
  */
 class TransferService : Service() {
+    // Its notification in the app's language
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguages.wrap(newBase))
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

@@ -1,6 +1,7 @@
 package com.simoneluconi.revive360
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -11,6 +12,7 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.simoneluconi.revive360.link.CompanionWifi
+import com.simoneluconi.revive360.settings.AppLanguages
 import com.simoneluconi.revive360.ui.AppRoot
 
 /** Hosts the Compose UI and the system prompts it needs (Wi-Fi permission, the companion chooser). */
@@ -34,6 +36,11 @@ class MainActivity : ComponentActivity() {
             else CompanionWifi.Choice.Declined
         )
         onFound = null
+    }
+
+    // The app's own language below Android 13 (the system applies it above)
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguages.wrap(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

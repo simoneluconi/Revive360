@@ -46,6 +46,14 @@ android {
         unitTests.isReturnDefaultValues = true
     }
 
+    // Every language in every install: the app's language can differ from the phone's, and a Play
+    // bundle split by language would only carry the phone's
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
