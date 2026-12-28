@@ -3,6 +3,7 @@
     <!-- Generic -->
     <string name="back">Retour</string>
     <string name="action_cancel">Annuler</string>
+    <string name="action_save">Enregistrer</string>
     <string name="action_refresh">Actualiser</string>
     <string name="action_retry">Réessayer</string>
     <string name="camera_generic">Gear 360</string>
@@ -77,10 +78,24 @@
     <string name="power_off_done">La caméra s\'éteint</string>
     <string name="connection_wifi">Wi-Fi %1$s GHz · canal %2$d · %3$d Mbit/s</string>
     <string name="liveview_title">Vue en direct</string>
+    <string name="liveview_short">Direct</string>
     <string name="liveview_connecting">Démarrage du flux de la caméra…</string>
     <string name="liveview_failed">La vue en direct s\'est arrêtée : %1$s</string>
     <string name="liveview_info">%1$d×%2$d · %3$d i/s</string>
-    <string name="liveview_hint">Les deux objectifs tels que la caméra les voit. La caméra ferme la vue en direct pour prendre une photo ou filmer.</string>
+    <string name="liveview_hint">Les deux objectifs tels que la caméra les voit. La caméra ferme la vue en direct pour prendre une photo ou filmer, puis la rouvre.</string>
+    <string name="liveview_hint_sphere">Les deux objectifs assemblés sur le téléphone pendant la diffusion : faites glisser pour regarder autour, pincez pour zoomer, touchez deux fois pour revenir. Caméra à l\'envers (au plafond, sur une perche tenue en dessous) ? Le dernier bouton retourne l\'image. La caméra ferme la vue en direct pour prendre une photo ou filmer, puis la rouvre.</string>
+    <string name="liveview_upside_down">Caméra à l\'envers</string>
+    <string name="liveview_look_natural">Naturel</string>
+    <string name="liveview_look_classic">Classique</string>
+    <string name="liveview_look_natural_hint">Naturel : une vue large ; les verticales restent droites et les bords s\'étirent à peine.</string>
+    <string name="liveview_look_classic_hint">Classique : comme un appareil photo ordinaire ; toutes les lignes droites restent droites, mais les bords s\'étirent sur un écran large.</string>
+    <string name="liveview_look_planet_hint">Petite planète : le regard tourné vers le bas, toute la scène enroulée autour de la caméra. Idéal sur un pied, loin des objets : ce qui est proche fait voir la jonction entre les objectifs.</string>
+    <string name="liveview_lenses">Deux objectifs</string>
+    <string name="liveview_shooting">Prise de la photo ; la vue en direct revient ensuite…</string>
+    <string name="liveview_record_starting">Fermeture de la vue en direct et début de l\'enregistrement…</string>
+    <string name="liveview_recording">La vue en direct est coupée pendant l\'enregistrement ; elle revient quand vous l\'arrêtez.</string>
+    <string name="liveview_recording_short">Enregistrement</string>
+    <string name="liveview_shot_stuck">La caméra n\'a pas terminé la photo. Rouvrir la vue en direct maintenant pourrait la bloquer : redémarrez-la d\'abord.</string>
     <string name="liveview_hint_full">Touchez l\'image pour passer en plein écran.</string>
     <string name="value_never">Jamais</string>
     <string name="setting_ev">Exposition</string>
@@ -119,6 +134,7 @@
     <string name="record_stop">Arrêter l\'enregistrement</string>
     <string name="record_hint">Touchez pour lancer l\'enregistrement</string>
     <string name="record_hint_timelapse">Touchez pour lancer le time-lapse</string>
+    <string name="record_hint_looping">Touchez pour lancer la boucle</string>
     <string name="record_running">Enregistrement · %1$s · touchez pour arrêter</string>
     <string name="record_saving">Enregistrement de la vidéo…</string>
     <string name="record_done">Enregistrée : %1$s</string>
@@ -137,6 +153,10 @@
     <!-- Permissions -->
     <string name="permission_missing">Il manque des autorisations à l\'appli : sans elles, elle ne peut ni réveiller la caméra en Bluetooth ni rejoindre son Wi-Fi.</string>
     <string name="permission_grant">Autoriser</string>
+    <string name="bluetooth_off">Le Bluetooth est coupé : l\'appli ne peut ni allumer le Wi-Fi de la caméra ni trouver une caméra.</string>
+    <string name="bluetooth_turn_on">Activer le Bluetooth</string>
+    <string name="wifi_off">Le Wi-Fi est coupé : l\'appli ne peut pas rejoindre le réseau de la caméra.</string>
+    <string name="wifi_turn_on">Activer le Wi-Fi</string>
 
     <!-- Transfers (foreground service) -->
     <string name="transfer_channel">Transferts</string>
@@ -232,6 +252,17 @@
     <string name="settings_accent">Couleur d\'accent</string>
     <string name="settings_haptics">Vibration au toucher</string>
     <string name="settings_support">Assistance</string>
+    <string name="settings_saving">Enregistrement des fichiers</string>
+    <string name="save_folder">Enregistrer dans</string>
+    <string name="save_folder_separate">%1$s et %2$s</string>
+    <string name="save_folder_title">Où enregistrer</string>
+    <string name="save_place_separate">Pictures et Movies</string>
+    <string name="save_place_dcim">DCIM</string>
+    <string name="save_folder_name">Nom du dossier</string>
+    <string name="save_folder_where">Les photos vont dans %1$s, les vidéos dans %2$s, les fichiers RAW dans %3$s.</string>
+    <string name="save_folder_where_together">Les photos et les vidéos vont dans %1$s, les fichiers RAW dans %2$s.</string>
+    <string name="save_folder_invalid">Un nom de dossier, sans point au début ni aucun de / \\ : * ? \" &lt; &gt; |</string>
+    <string name="save_folder_kept">Ce qui est déjà enregistré reste où il est et s\'affiche toujours dans l\'appli.</string>
     <string name="settings_developer">Développeur</string>
     <string name="dev_host_text">Communiquer avec un serveur de caméra sur ce réseau (le simulateur sur PC) au lieu du Wi-Fi de la caméra.</string>
     <string name="dev_host_use">Utiliser</string>
@@ -269,6 +300,8 @@
     <string name="pano_first_view">Définir la vue de départ</string>
     <string name="pano_first_view_done">La photo 360 s\'ouvrira en regardant ici</string>
     <string name="pano_reset">Annuler les retouches</string>
+    <string name="pano_levelled_upside_down">La caméra était à l\'envers : l\'image est remise à l\'endroit.</string>
+    <string name="pano_levelled_tilted">La caméra penchait de %1$s : l\'image est remise sur un horizon droit.</string>
     <string name="pano_format">Format</string>
     <string name="pano_kind_360">Photo 360°</string>
     <string name="pano_kind_flat">Photo normale</string>
@@ -293,4 +326,32 @@
     <!-- Language -->
     <string name="settings_language">Langue</string>
     <string name="language_system">Langue du téléphone</string>
+
+    <!-- A camera video on the phone, and its 360 video -->
+    <string name="video_length">Durée</string>
+    <string name="video_resolution">Résolution</string>
+    <string name="video_play">Lire</string>
+    <string name="video_play_360">Lire la vidéo 360°</string>
+    <string name="video_not_dual">Ce n\'est pas une vidéo double fisheye de la caméra : il n\'y a rien à assembler.</string>
+    <string name="video_convert_title">Vidéo 360°</string>
+    <string name="video_convert_info">Assemble les deux objectifs en une vidéo 360° que les lecteurs du téléphone, YouTube et Facebook affichent en sphère. L\'original reste tel quel.</string>
+    <string name="video_quality_light">Fichier léger</string>
+    <string name="video_quality_light_hint">Pour envoyer ou partager, net sur un téléphone</string>
+    <string name="video_quality_balanced">Équilibrée</string>
+    <string name="video_quality_balanced_hint">4K, convient presque toujours</string>
+    <string name="video_quality_best">Qualité maximale</string>
+    <string name="video_quality_best_hint">Pleine résolution de la caméra, le plus gros fichier</string>
+    <string name="video_estimate_note">Les tailles sont des estimations : les scènes chargées et en mouvement pèsent un peu plus.</string>
+    <string name="video_convert">Créer la vidéo 360°</string>
+    <string name="video_convert_again">La refaire</string>
+    <string name="video_running">Assemblage des deux objectifs… %1$d %%</string>
+    <string name="video_starting">Démarrage…</string>
+    <string name="video_time_left">Environ %1$s restantes</string>
+    <string name="video_saved">%1$s enregistrée dans le dossier %2$s</string>
+    <string name="video_again_replaces">La refaire remplace celle-ci.</string>
+    <string name="video_failed">La vidéo 360° n\'a pas été créée : %1$s</string>
+    <string name="video_other_running">Une autre vidéo est en cours de conversion : une à la fois.</string>
+    <string name="video_level">Redresser l\'horizon</string>
+    <string name="video_level_upside_down">La caméra était à l\'envers, inclinée de %1$s : la vidéo est remise à l\'endroit.</string>
+    <string name="video_level_tilted">La caméra penchait de %1$s : la vidéo est remise sur un horizon droit.</string>
 </resources>
