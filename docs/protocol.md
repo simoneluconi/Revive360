@@ -237,7 +237,10 @@ Polled by the app (suggested every 5 s while the home screen is visible).
   non-root, i.e. `f_bavail`).
 - `busy`: a capture is in progress.
 - `recording` (when `capabilities.record`): `{ "active": true, "elapsed_s": 42 }`; `elapsed_s` is
-  absent when unknown.
+  absent when unknown. It follows the camera, so a recording started or stopped with the camera's
+  own button shows too: a start at the next `/status`, a stop at the second (a recording started
+  on the camera counts its time from when it was first seen). Stopping one of those through §5.13
+  answers its file like any other.
 - `uptime_s`: seconds since the controller started (lets the app detect a camera reboot).
 
 ### 5.3 `POST /api/v1/capture`

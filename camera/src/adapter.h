@@ -87,6 +87,9 @@ struct adapter {
     /* Video recording (§5.13), NULL = unsupported. start=1/0. Returns once the
      * request was made; the files are found by the caller polling DCIM. */
     int (*record)(adapter_t *a, int start, char *err, size_t errlen);
+    /* The camera's own recording state (its button records too): *out 1/0;
+     * 0, or -1 when it cannot be read. NULL = only what went through us. */
+    int (*recording)(adapter_t *a, int *out);
 
     /* Live view (§5.14), NULL = none: starts the camera's own stream at quality
      * ("high", "middle", "low") and says where to read it (an HTTP GET of path

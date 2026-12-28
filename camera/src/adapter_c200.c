@@ -418,6 +418,12 @@ static int c200_recording(int *out)
            sscanf(reply, "ok recording = %d", out) == 1 ? 0 : -1;
 }
 
+static int c200_recording_hook(adapter_t *a, int *out)
+{
+    (void)a;
+    return c200_recording(out);
+}
+
 /* The camera's own remote shot (CUINETFuncRemoteShot, the Samsung phone app's
  * record button): video and looping record from the live view, the time-lapse
  * runs its interval capture and its stop waits for the shot in progress */
@@ -534,6 +540,7 @@ void adapter_c200_init(adapter_t *a, const config_t *cfg)
             a->set_setting = c200_set_setting;
             a->setting_available = c200_setting_available;
             a->record = c200_record;
+            a->recording = c200_recording_hook;
             if (config_get_int(cfg, "liveview_enable", 1)) {
                 a->liveview_open = c200_liveview_open;
                 a->liveview_close = c200_liveview_close;

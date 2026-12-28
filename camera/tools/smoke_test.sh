@@ -217,6 +217,18 @@ check "record stop 200" 200 "$(req POST /api/v1/record -d '{"action":"stop"}' --
 contains "record stop body" "$T/body" '"recording":{"active":false},"files":\[{"path":"DCIM/100VIDEO/360_'
 contains "record file kind" "$T/body" '"kind":"video"'
 check "record stop idle 200" 200 "$(req POST /api/v1/record -d '{"action":"stop"}')"
+# The camera's own button (issue #9): /status follows it; a stop shows at the second reading
+check "record start for the button 200" 200 "$(req POST /api/v1/record -d '{"action":"start"}')"
+echo 0 > "$SIM/SIM_BUTTON"
+req GET /api/v1/status >/dev/null
+contains "button stop, first reading" "$T/body" '"recording":{"active":true'
+req GET /api/v1/status >/dev/null
+contains "button stop seen" "$T/body" '"recording":{"active":false}'
+echo 1 > "$SIM/SIM_BUTTON"
+req GET /api/v1/status >/dev/null
+contains "button start seen" "$T/body" '"recording":{"active":true'
+check "record stop after a button start 200" 200 "$(req POST /api/v1/record -d '{"action":"stop"}' --max-time 45)"
+contains "button recording's file" "$T/body" '"recording":{"active":false},"files":\[{"path":"DCIM/100VIDEO/360_'
 check "record bad action 400" 400 "$(req POST /api/v1/record -d '{"action":"pause"}')"
 check "capture switches to photo" 200 "$(req POST /api/v1/capture -d '{"mode":"photo"}' --max-time 45)"
 req GET /api/v1/settings >/dev/null

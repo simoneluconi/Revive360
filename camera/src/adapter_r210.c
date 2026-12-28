@@ -321,6 +321,12 @@ static int r210_recording(int *out)
     return 0;
 }
 
+static int r210_recording_hook(adapter_t *a, int *out)
+{
+    (void)a;
+    return r210_recording(out);
+}
+
 static int r210_record(adapter_t *a, int start, char *err, size_t errlen)
 {
     char reply[256];
@@ -565,6 +571,7 @@ void adapter_r210_init(adapter_t *a, const config_t *cfg)
         a->set_setting = r210_set_setting;
         a->setting_available = r210_setting_available;
         a->record = r210_record;
+        a->recording = r210_recording_hook;
         if (config_get_int(cfg, "liveview_enable", 1)) {
             a->liveview_open = r210_liveview_open;
             a->liveview_close = r210_liveview_close;

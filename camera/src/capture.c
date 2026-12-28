@@ -25,6 +25,7 @@
 #include <string.h>
 #include <sys/file.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 #define CAPTURE_TIMEOUT_MS 30000
@@ -121,6 +122,21 @@ static void snap_cb(void *ctx, const char *sub, const char *name)
     char rel[600];
     snprintf(rel, sizeof rel, "%s/%s", sub, name);
     ns_add(ctx, rel);
+}
+
+/* As snap_cb, without the files written in the last REC_SEEN_S: a recording
+ * started on the camera is seen after it began its file, which must still
+ * count as new when it stops. A video being recorded is written all the time;
+ * one finished a little earlier is older than that. */
+#define REC_SEEN_S 8
+static void snap_old_cb(void *ctx, const char *sub, const char *name)
+{
+    char path[1200];
+    struct stat st;
+    snprintf(path, sizeof path, "%s/DCIM/%s/%s", g_srv.ad.storage_root, sub, name);
+    if (stat(path, &st) == 0 && time(NULL) - st.st_mtime < REC_SEEN_S)
+        return;
+    snap_cb(ctx, sub, name);
 }
 
 /* ------------------------------------------------------------ tracking */
@@ -391,6 +407,7 @@ void api_capture(req_t *r)
 /* ------------------------------------------------------------ record */
 
 static nameset_t g_rec_before;      /* DCIM names when the recording started */
+static int g_rec_off_reads;         /* readings in a row of a camera not recording (recording_sync) */
 
 void recording_json(sbuf_t *b)
 {
@@ -444,6 +461,7 @@ static void record_start(req_t *r, adapter_t *a)
     }
     g_srv.rec_started_ms = now_ms_mono();
     g_srv.recording = 1;
+    g_rec_off_reads = 0;
     LOGI("record: started");
     send_recording(r, NULL);
 }
@@ -471,6 +489,44 @@ static void record_stop(req_t *r, adapter_t *a)
     ns_free(&g_rec_before);
     LOGI("record: stopped, %d new file(s)%s", t.n, ok ? "" : " (no finished video seen)");
     send_recording(r, &t);
+}
+
+/*
+ * The camera's own button starts and stops recordings too (issue #9): /status
+ * follows the camera, read at each status request (the app polls it). Left
+ * alone while a capture or a record request runs. A stop needs two readings in
+ * a row, as a recording just started may not show on the camera yet. One
+ * started on the camera counts from when it is first seen.
+ */
+void recording_sync(void)
+{
+    adapter_t *a = &g_srv.ad;
+    int rec;
+
+    if (!a->recording || g_srv.busy)
+        return;
+    if (pthread_mutex_trylock(&g_cap_mu) != 0)
+        return;
+    if (a->recording(a, &rec) == 0) {
+        if (rec) {
+            g_rec_off_reads = 0;
+            if (!g_srv.recording) {
+                ns_free(&g_rec_before);
+                scan_dcim(snap_old_cb, &g_rec_before);
+                if (g_rec_before.n > 1)
+                    qsort(g_rec_before.names, g_rec_before.n, sizeof *g_rec_before.names, cmp_str);
+                g_srv.rec_started_ms = now_ms_mono();
+                g_srv.recording = 1;
+                LOGI("record: started on the camera");
+            }
+        } else if (g_srv.recording && ++g_rec_off_reads >= 2) {
+            g_srv.recording = 0;
+            g_rec_off_reads = 0;
+            ns_free(&g_rec_before);
+            LOGI("record: stopped on the camera");
+        }
+    }
+    pthread_mutex_unlock(&g_cap_mu);
 }
 
 void api_record(req_t *r)

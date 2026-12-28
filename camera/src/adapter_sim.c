@@ -346,6 +346,22 @@ static int sim_record(adapter_t *a, int start, char *err, size_t errlen)
     return 0;
 }
 
+/* The camera's own state; SIM_BUTTON in the sim dir ("1" or "0") is its record
+ * button, pressed once (the file goes) */
+static int sim_recording(adapter_t *a, int *out)
+{
+    sim_t *s = a->priv;
+    char path[300], v[8];
+    snprintf(path, sizeof path, "%s/SIM_BUTTON", s->dir);
+    if (read_text_file(path, v, sizeof v) > 0) {
+        s->recording = v[0] == '1';
+        unlink(path);
+        LOGI("sim: record button, recording %d", s->recording);
+    }
+    *out = s->recording;
+    return 0;
+}
+
 /* ------------------------------------------------------- setup */
 
 static void ensure_file(const char *path, const char *content)
@@ -452,6 +468,7 @@ int adapter_sim_init(adapter_t *a, const char *dir, const config_t *cfg)
     a->get_setting = sim_get_setting;
     a->set_setting = sim_set_setting;
     a->record = sim_record;
+    a->recording = sim_recording;
     snprintf(p, sizeof p, "%s/sys/class/leds", dir);
     adapter_discover_leds(a, p, 5, cfg);
     LOGI("adapter: sim rooted at %s", dir);

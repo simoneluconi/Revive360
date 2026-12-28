@@ -190,6 +190,7 @@ void api_status(req_t *r)
     }
     storage_json(&b);
     if (g_srv.ad.record) {
+        recording_sync();
         sbuf_puts(&b, ",\"recording\":");
         recording_json(&b);
     }

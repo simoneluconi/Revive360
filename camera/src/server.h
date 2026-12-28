@@ -152,6 +152,7 @@ int shim_ui_get(int item, int *out);
 /* capture.c: video recording (§5.13) */
 void api_record(req_t *r);
 void recording_json(sbuf_t *b);
+void recording_sync(void);   /* the recording state as the camera has it (its button too) */
 
 /* raw.c: the RTOS's SSIF dumps behind the "raw" setting (C200, R210) */
 typedef struct {
