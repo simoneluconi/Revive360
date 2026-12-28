@@ -44,6 +44,10 @@ class AppSettings(context: Context) {
     /** How the live view shows the camera; natural by default. */
     val liveLook: StateFlow<LiveLook> = _liveLook.asStateFlow()
 
+    private val _liveUpsideDown = MutableStateFlow(prefs.getBoolean(LIVE_UPSIDE_DOWN, false))
+    /** The camera stands upside down (hung from a ceiling, a pole held below): the live view turns it back. */
+    val liveUpsideDown: StateFlow<Boolean> = _liveUpsideDown.asStateFlow()
+
     private val _devHost = MutableStateFlow(prefs.getString(DEV_HOST, null))
     /**
      * Debug builds only: "host:port" of a camera server reached over the phone's normal network
@@ -71,6 +75,11 @@ class AppSettings(context: Context) {
         prefs.edit { putString(LIVE_LOOK, look.name) }
     }
 
+    fun setLiveUpsideDown(on: Boolean) {
+        _liveUpsideDown.value = on
+        prefs.edit { putBoolean(LIVE_UPSIDE_DOWN, on) }
+    }
+
     fun setDevHost(host: String?) {
         val value = host?.trim()?.takeIf { it.isNotEmpty() }
         _devHost.value = value
@@ -82,6 +91,7 @@ class AppSettings(context: Context) {
         const val ACCENT = "accent"
         const val HAPTICS = "haptics"
         const val LIVE_LOOK = "live_look"
+        const val LIVE_UPSIDE_DOWN = "live_upside_down"
         const val DEV_HOST = "dev_host"
 
         inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =

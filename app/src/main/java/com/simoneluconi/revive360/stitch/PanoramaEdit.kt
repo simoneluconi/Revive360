@@ -63,6 +63,9 @@ class PanoramaEdits(context: Context) {
         PanoramaEdit(floats(o.getJSONArray("level")), o.getDouble("heading").toFloat(), o.getDouble("pitch").toFloat())
     } ?: PanoramaEdit()
 
+    /** Whether the picture has an edit of its own kept, rather than the one it starts with. */
+    fun has(key: String): Boolean = prefs.contains(EDIT + key)
+
     fun put(key: String, edit: PanoramaEdit) = write(EDIT + key, if (edit == PanoramaEdit()) null else JSONObject()
         .put("level", JSONArray(edit.level.map { it.toDouble() }))
         .put("heading", edit.heading.toDouble())

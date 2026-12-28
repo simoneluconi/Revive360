@@ -20,6 +20,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import java.io.FileInputStream
+import com.simoneluconi.revive360.stitch.Mat3
+import com.simoneluconi.revive360.stitch.CameraTilt
 
 /** How a 360 video is written: its width (height is half; 0 = the source's) and bit rate at 30 fps. */
 enum class VideoQuality(val width: Int, val bitRate30: Int) {
@@ -39,8 +42,23 @@ enum class VideoQuality(val width: Int, val bitRate30: Int) {
     }
 }
 
+/** The camera's tilt recorded in [uri], or null (none, or the file can't be read). */
+private fun readTilt(context: Context, uri: Uri): CameraTilt? = runCatching {
+    context.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
+        FileInputStream(fd.fileDescriptor).channel.use { CameraTilt.read(it) }
+    }
+}.getOrNull()
+
 /** What the size estimate needs from a video. */
-data class VideoInfo(val width: Int, val height: Int, val durationUs: Long, val frameRate: Int, val audioBitRate: Int) {
+data class VideoInfo(
+    val width: Int,
+    val height: Int,
+    val durationUs: Long,
+    val frameRate: Int,
+    val audioBitRate: Int,
+    /** How the camera stood, when the file says (a Gear 360's own videos do). */
+    val tilt: CameraTilt? = null,
+) {
     /** Two lenses side by side: what the stitcher takes. */
     val isDualFisheye: Boolean get() = width > 0 && width == height * 2
 
@@ -66,7 +84,7 @@ data class VideoInfo(val width: Int, val height: Int, val durationUs: Long, val 
                         audio = if (f.containsKey(MediaFormat.KEY_BIT_RATE)) f.getInteger(MediaFormat.KEY_BIT_RATE) else 192_000
                     }
                 }
-                return VideoInfo(width, height, duration, rate, audio)
+                return VideoInfo(width, height, duration, rate, audio, readTilt(context, uri))
             } finally {
                 extractor.release()
             }
@@ -94,10 +112,13 @@ class VideoConversions(context: Context) {
 
     @Volatile private var running: VideoStitcher? = null
 
-    /** [replace]: an earlier 360 video of [item], deleted once the new one is saved. */
-    fun start(item: PhoneItem, quality: VideoQuality, replace: Uri? = null) {
+    /**
+     * [replace]: an earlier 360 video of [item], deleted once the new one is saved. [level]: the
+     * camera's tilt, turned back so the horizon is level.
+     */
+    fun start(item: PhoneItem, quality: VideoQuality, replace: Uri? = null, level: CameraTilt? = null) {
         if (_states.value.values.any { it is State.Running }) return
-        val stitcher = VideoStitcher(context, item.uri)
+        val stitcher = VideoStitcher(context, item.uri, orientation = level?.orientation() ?: Mat3.identity())
         running = stitcher
         val name = stitchedName(item)
         val started = SystemClock.elapsedRealtime()
@@ -106,7 +127,7 @@ class VideoConversions(context: Context) {
             val dir = File(context.cacheDir, "video").apply { mkdirs() }
             val temp = File(dir, name)
             try {
-                EventLog.log("Video: ${item.name} to 360 (${quality.name.lowercase()})")
+                EventLog.log("Video: ${item.name} to 360 (${quality.name.lowercase()})" + (level?.let { ", levelled from $it" } ?: ""))
                 var shown = -1
                 val result = ParcelFileDescriptor.open(temp, MODE).use { fd ->
                     stitcher.run(fd.fileDescriptor, quality.output) { p ->
