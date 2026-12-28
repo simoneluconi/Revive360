@@ -70,6 +70,8 @@ sealed interface Screen {
     data object LiveView : Screen
     data class Panorama(val path: String) : Screen
     data class PhonePanorama(val item: PhoneItem) : Screen
+    /** A camera video saved on the phone, and its conversion to a 360 video. */
+    data class PhoneVideo(val item: PhoneItem) : Screen
 }
 
 /** What screens need from the activity: navigation, short messages, system prompts. */
@@ -160,6 +162,7 @@ fun AppRoot(app: Revive360App, findCamera: ((CompanionWifi.Choice) -> Unit) -> U
                             Screen.LiveView -> LiveViewScreen()
                             is Screen.Panorama -> PanoramaScreen(screen.path)
                             is Screen.PhonePanorama -> PhonePanoramaScreen(screen.item)
+                            is Screen.PhoneVideo -> PhoneVideoScreen(screen.item)
                         }
                     }
                 }

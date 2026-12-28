@@ -42,8 +42,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * What the app saved on the phone: 360 photos open in the 360 viewer, videos and framings in the
- * phone's own apps.
+ * What the app saved on the phone: 360 photos open in the 360 viewer, camera videos in their own
+ * screen (to make a 360 video of them), 360 videos and framings in the phone's own apps.
  */
 @Composable
 fun PhoneGallery(modifier: Modifier = Modifier) {
@@ -69,7 +69,9 @@ fun PhoneGallery(modifier: Modifier = Modifier) {
         ) {
             items(list, key = { it.uri.toString() }) { item ->
                 PhoneTile(item) {
-                    if (item.kind == FileKind.VIDEO || item.isFlat) {
+                    if (item.kind == FileKind.VIDEO && !item.isStitched) {
+                        nav.navigate(Screen.PhoneVideo(item))
+                    } else if (item.kind == FileKind.VIDEO || item.isFlat) {
                         runCatching {
                             context.startActivity(
                                 Intent(Intent.ACTION_VIEW).setDataAndType(item.uri, if (item.isFlat) "image/*" else "video/*")

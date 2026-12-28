@@ -38,6 +38,7 @@ object AppIcons {
         circle(15.5f, 9f, 1.2f),
     )
     val Raw = icon("M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z", "M8 9v6M8 9h2.5a1.5 1.5 0 0 1 0 3H8M10.5 12l1.5 3", "M15 9v6")
+    val Play = icon("M8 5.5v13l10.5-6.5z")
     val Video = icon("M4 7h11a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z", "M16 10.5l5-3v9l-5-3")
     val Timelapse = icon(circle(12f, 13.5f, 7.5f), "M12 9.5v4l2.5 2", "M9.5 2.5h5M12 2.5v3.5")
     val Loop = icon("M17 2.5l3 3-3 3", "M4 11.5V10a4.5 4.5 0 0 1 4.5-4.5H20", "M7 21.5l-3-3 3-3", "M20 12.5V14a4.5 4.5 0 0 1-4.5 4.5H4")

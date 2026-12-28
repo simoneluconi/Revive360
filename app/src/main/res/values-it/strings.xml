@@ -304,4 +304,28 @@
     <!-- Language -->
     <string name="settings_language">Lingua</string>
     <string name="language_system">Lingua del telefono</string>
+    <!-- A camera video on the phone, and its 360 video -->
+    <string name="video_length">Durata</string>
+    <string name="video_resolution">Risoluzione</string>
+    <string name="video_play">Riproduci</string>
+    <string name="video_play_360">Riproduci il video 360°</string>
+    <string name="video_not_dual">Non è un video dual-fisheye della fotocamera: non c\'è niente da unire.</string>
+    <string name="video_convert_title">Video 360°</string>
+    <string name="video_convert_info">Unisce le due lenti in un video 360° che i lettori del telefono, YouTube e Facebook mostrano come una sfera. L\'originale resta com\'è.</string>
+    <string name="video_quality_light">File leggero</string>
+    <string name="video_quality_light_hint">Da inviare o condividere, nitido su un telefono</string>
+    <string name="video_quality_balanced">Bilanciata</string>
+    <string name="video_quality_balanced_hint">4K, va bene quasi sempre</string>
+    <string name="video_quality_best">Qualità massima</string>
+    <string name="video_quality_best_hint">Piena risoluzione della fotocamera, il file più grande</string>
+    <string name="video_estimate_note">Le dimensioni sono stime: le scene ricche e in movimento vengono un po\' più grandi.</string>
+    <string name="video_convert">Crea video 360°</string>
+    <string name="video_convert_again">Crealo di nuovo</string>
+    <string name="video_running">Unione delle due lenti… %1$d%%</string>
+    <string name="video_starting">Avvio…</string>
+    <string name="video_time_left">Circa %1$s rimanenti</string>
+    <string name="video_saved">%1$s salvato nella cartella %2$s</string>
+    <string name="video_again_replaces">Crearlo di nuovo lo sostituisce.</string>
+    <string name="video_failed">Il video 360° non è stato creato: %1$s</string>
+    <string name="video_other_running">Un altro video è in conversione: uno alla volta.</string>
 </resources>
