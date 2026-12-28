@@ -27,7 +27,7 @@
  *    buffers) asks the same function, so they agree;
  *  - R210: its still recipes free the SSIF buffer before the dump runs (the
  *    C200's keep it while the flag is on), so the dump read address 0 and the A7
- *    died: that release is patched out.
+ *    died: that release now happens only while the flag is off (adapter_r210.c).
  */
 #include "server.h"
 
