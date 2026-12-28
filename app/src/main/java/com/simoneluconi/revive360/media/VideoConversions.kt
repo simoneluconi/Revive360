@@ -141,6 +141,8 @@ class VideoConversions(context: Context) {
                 // The earlier one first: the new one then takes its name rather than "name (1)"
                 if (replace != null) runCatching { context.contentResolver.delete(replace, null, null) }
                     .onFailure { EventLog.log("Video: the earlier 360 video stays (${it.message})") }
+                // Dated as the original: the encoder wrote the time it ran
+                if (item.time > 0) Mp4Times.setStart(temp, item.time)
                 val uri = MediaSaver.publish(context, name, FileKind.VIDEO, "video/mp4", item.time) { out -> SphericalMp4.write(temp, out) }
                 EventLog.log("Video: $name saved, ${result.width}x${result.height}, ${result.frames} frames in ${result.millis / 1000} s")
                 set(item.uri, State.Done(uri, name))

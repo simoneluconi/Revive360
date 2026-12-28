@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
+import com.simoneluconi.revive360.EventLog
 import com.simoneluconi.revive360.Revive360App
 import com.simoneluconi.revive360.protocol.CameraFile
 import com.simoneluconi.revive360.protocol.FileKind
@@ -15,14 +16,20 @@ import java.io.OutputStream
  * Publishes a downloaded original to the phone's shared storage, untouched (the camera's dual-fisheye
  * files are kept as they are; a stitched copy is a file of its own), in the folder the settings name
  * ([SaveFolder]): photos and videos in Pictures and Movies or together in DCIM, RAW and anything
- * else in Download. No storage permission needed.
+ * else in Download. No storage permission needed. Only a video's own times are put right first
+ * ([Mp4Times]): Android dates a video from them, not from the date given here.
  */
 object MediaSaver {
     /** The folder saving goes to now. */
     fun folder(context: Context): SaveFolder = (context.applicationContext as Revive360App).settings.saveFolder.value
 
-    fun publish(context: Context, file: CameraFile, source: File): Uri =
-        publish(context, file.name, file.kind, mimeType(file), file.mtime, source)
+    fun publish(context: Context, file: CameraFile, source: File): Uri {
+        if (file.kind == FileKind.VIDEO && file.mtime > 0) {
+            val shift = Mp4Times.fix(source, file.mtime)
+            if (shift != 0L) EventLog.log("Video ${file.name}: its times moved by ${shift / 60} min to the camera's real clock")
+        }
+        return publish(context, file.name, file.kind, mimeType(file), file.mtime, source)
+    }
 
     /** A file made on the phone from a camera file (a stitched 360 photo), next to the originals. */
     fun publish(context: Context, name: String, kind: FileKind, mime: String, mtime: Long, source: File): Uri =
