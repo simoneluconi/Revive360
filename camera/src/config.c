@@ -66,5 +66,10 @@ int config_get_int(const config_t *c, const char *key, int def)
     if (!v || !*v)
         return def;
     n = strtol(v, &end, 0);
-    return (*end == 0) ? (int)n : def;
+    if (end == v)
+        return def;
+    /* A comment after the number (copied from the example) is no reason to drop it */
+    while (*end == ' ' || *end == '\t')
+        end++;
+    return (*end == 0 || *end == '#') ? (int)n : def;
 }

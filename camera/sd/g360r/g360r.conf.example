@@ -53,10 +53,15 @@ ledtest=0
 # g360r/log/selftest/. Works without Wi-Fi. Takes the shots for real.
 selftest=0
 
-# Advanced (leave as is unless told otherwise):
-# adapter=c200            force an adapter (c200 | r210 | generic)
+# Advanced (leave as is unless told otherwise). To use one, remove the "# " in
+# front of its KEY=VALUE line; each is described on the line above it.
+# Force an adapter: c200 | r210 | generic
+# adapter=c200
 # storage_root=/opt/storage/sdcard
 # storage_mount=/opt/storage/sdcard
-# battery_supply=battery  force the power_supply entry used for status
+# Force the power_supply entry used for the battery status
+# battery_supply=battery
 # capture_enable=1
-# raw_enable=1           offer the "raw" setting (AQK1 only)
+# Offer the "raw" setting (Gear 360 2016 on AQK1, 2017 on ARB2). 0 = no RAW
+# setting, and the camera's code is left unpatched.
+# raw_enable=1
